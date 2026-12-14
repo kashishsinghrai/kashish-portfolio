@@ -61,13 +61,15 @@ describe("Content & ground-truth policy checks", () => {
     expect(violations).toEqual([]);
   });
 
-  it("keeps content/snapshot.json free of old email and banned hype words", () => {
-    const snap = readFileSync(
-      path.join(ROOT, "content", "snapshot.json"),
-      "utf-8",
-    );
-    for (const rule of DISALLOWED_PATTERNS) {
-      expect(snap).not.toMatch(rule.regex);
+  it("keeps content/snapshot.json and README.md free of old email and banned hype words", () => {
+    const targets = [
+      readFileSync(path.join(ROOT, "content", "snapshot.json"), "utf-8"),
+      readFileSync(path.join(ROOT, "README.md"), "utf-8"),
+    ];
+    for (const content of targets) {
+      for (const rule of DISALLOWED_PATTERNS) {
+        expect(content).not.toMatch(rule.regex);
+      }
     }
   });
 });
