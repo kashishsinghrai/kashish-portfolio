@@ -1,14 +1,13 @@
-export const dynamic = "force-dynamic";
-
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeSanitize from "rehype-sanitize";
-import { prisma } from "@/lib/db";
-import { hasDatabaseUrl } from "@/lib/env";
 import Footer from "@/components/Footer/Footer";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { getPublicPostBySlug, getPublicSetting } from "@/lib/content";
 
 export async function generateMetadata({
   params,
@@ -16,32 +15,27 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  if (!hasDatabaseUrl()) return { title: "Post" };
-  try {
-    const post = await prisma.blogPost.findUnique({ where: { slug } });
-    if (!post || !post.published) return { title: "Post Not Found" };
-    return {
-      title: post.title,
-      description: post.content.slice(0, 160),
-    };
-  } catch {
-    return { title: "Post" };
-  }
+  const post = await getPublicPostBySlug(slug);
+  if (!post) return { title: "Post Not Found" };
+  return {
+    title: post.seoTitle || post.title,
+    description: post.seoDescription || post.summary || post.content.slice(0, 160),
+    alternates: { canonical: `/blog/${post.slug}` },
+  };
 }
 
-export default async function BlogPostPage({
+async function BlogPostBody({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  if (!hasDatabaseUrl()) notFound();
+  const [post, setting] = await Promise.all([
+    getPublicPostBySlug(slug),
+    getPublicSetting(),
+  ]);
 
-  const post = await prisma.blogPost
-    .findUnique({ where: { slug } })
-    .catch(() => null);
-
-  if (!post || !post.published) {
+  if (!post) {
     notFound();
   }
 
@@ -57,14 +51,18 @@ export default async function BlogPostPage({
 
         <header className="mb-10 space-y-3 border-b border-border pb-6">
           <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted">
-            <time dateTime={post.createdAt.toISOString()}>
-              {post.createdAt.toLocaleDateString("en-US", {
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </time>
-            <span>&middot;</span>
+            {post.publishedAt && (
+              <>
+                <time dateTime={post.publishedAt}>
+                  {new Date(post.publishedAt).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </time>
+                <span>&middot;</span>
+              </>
+            )}
             <span>{post.readTime} min read</span>
           </div>
           <h1>{post.title}</h1>
@@ -81,7 +79,30 @@ export default async function BlogPostPage({
           </div>
         </div>
       </article>
-      <Footer />
+      <Footer
+        footerText={setting.footerText}
+        githubUrl={setting.githubUrl}
+        linkedinUrl={setting.linkedinUrl}
+        contactEmail={setting.contactEmail}
+      />
     </>
+  );
+}
+
+export default function BlogPostPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
+          <Skeleton className="h-96 w-full" />
+        </div>
+      }
+    >
+      <BlogPostBody params={params} />
+    </Suspense>
   );
 }

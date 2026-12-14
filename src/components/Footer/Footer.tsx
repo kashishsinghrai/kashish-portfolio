@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cacheLife } from "next/cache";
 import { Mail, FileText } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "@/components/BrandIcons";
 
@@ -9,12 +10,16 @@ interface FooterProps {
   contactEmail?: string;
 }
 
-export default function Footer({
+export default async function Footer({
   footerText = "Kashish Singh — Backend-focused full-stack developer based in Ahmedabad, India.",
   githubUrl = "https://github.com/kashishsinghrai",
   linkedinUrl = "https://www.linkedin.com/in/kashishsinghrai",
   contactEmail = "kashishsingh.tech@gmail.com",
 }: FooterProps) {
+  "use cache";
+  cacheLife("days");
+  const year = new Date().getFullYear();
+
   return (
     <footer className="mt-20 border-t border-border bg-surface/50">
       <div className="mx-auto flex max-w-[1120px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -24,7 +29,7 @@ export default function Footer({
           </p>
           <p className="text-sm text-muted">{footerText}</p>
           <p className="text-xs text-muted">
-            &copy; {new Date().getFullYear()} Kashish Singh. MIT Licensed source.
+            &copy; {year} Kashish Singh. MIT Licensed source.
           </p>
         </div>
 

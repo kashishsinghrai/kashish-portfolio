@@ -18,6 +18,8 @@ const cspHeader = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
   serverExternalPackages: ["argon2"],
   images: {
     formats: ["image/avif", "image/webp"],
@@ -39,6 +41,20 @@ const nextConfig: NextConfig = {
         hostname: "avatars.githubusercontent.com",
       },
     ],
+  },
+  async redirects() {
+    return [
+      {
+        source: "/notes",
+        destination: "/blog",
+        permanent: true,
+      },
+      {
+        source: "/notes/:path*",
+        destination: "/blog",
+        permanent: true,
+      },
+    ];
   },
   async headers() {
     return [

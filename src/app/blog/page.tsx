@@ -1,11 +1,8 @@
-export const dynamic = "force-dynamic";
-
 import Link from "next/link";
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db";
-import { hasDatabaseUrl } from "@/lib/env";
 import { EmptyState } from "@/components/ui/EmptyState";
 import Footer from "@/components/Footer/Footer";
+import { getPublicPosts, getPublicSetting } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Blog",
@@ -14,31 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogArchivePage() {
-  let posts: {
-    id: string;
-    title: string;
-    slug: string;
-    readTime: number;
-    createdAt: Date;
-  }[] = [];
-
-  if (hasDatabaseUrl()) {
-    try {
-      posts = await prisma.blogPost.findMany({
-        where: { published: true },
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          readTime: true,
-          createdAt: true,
-        },
-      });
-    } catch {
-      posts = [];
-    }
-  }
+  const [posts, setting] = await Promise.all([
+    getPublicPosts(),
+    getPublicSetting(),
+  ]);
 
   return (
     <>
@@ -68,13 +44,15 @@ export default async function BlogArchivePage() {
                 className="surface-card flex flex-col justify-between gap-3 p-6 sm:flex-row sm:items-center"
               >
                 <div className="space-y-1">
-                  <p className="font-mono text-xs text-muted">
-                    {post.createdAt.toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "2-digit",
-                      year: "numeric",
-                    })}
-                  </p>
+                  {post.publishedAt && (
+                    <p className="font-mono text-xs text-muted">
+                      {new Date(post.publishedAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "2-digit",
+                        year: "numeric",
+                      })}
+                    </p>
+                  )}
                   <h2 className="text-lg font-bold text-foreground">
                     {post.title}
                   </h2>
@@ -87,7 +65,12 @@ export default async function BlogArchivePage() {
           </div>
         )}
       </div>
-      <Footer />
+      <Footer
+        footerText={setting.footerText}
+        githubUrl={setting.githubUrl}
+        linkedinUrl={setting.linkedinUrl}
+        contactEmail={setting.contactEmail}
+      />
     </>
   );
 }

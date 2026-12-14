@@ -6,7 +6,6 @@ import { checkAuthAction, logoutAction } from "@/lib/actions/auth";
 import AboutManager from "./AboutManager";
 import ProjectsManager from "./ProjectsManager";
 import PostsManager from "./PostsManager";
-import NotesManager from "./NotesManager";
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
@@ -15,11 +14,13 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState<
-    "overview" | "about" | "projects" | "posts" | "notes"
+    "overview" | "about" | "projects" | "posts"
   >("overview");
 
   useEffect(() => {
-    checkAuthAction().then(setIsAuthenticated).catch(() => setIsAuthenticated(false));
+    checkAuthAction()
+      .then(setIsAuthenticated)
+      .catch(() => setIsAuthenticated(false));
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -138,7 +139,6 @@ export default function AdminPage() {
     { id: "about", label: "Profile" },
     { id: "projects", label: "Projects" },
     { id: "posts", label: "Posts" },
-    { id: "notes", label: "Notes" },
   ] as const;
 
   return (
@@ -203,7 +203,6 @@ export default function AdminPage() {
         {activeTab === "about" && <AboutManager />}
         {activeTab === "projects" && <ProjectsManager />}
         {activeTab === "posts" && <PostsManager />}
-        {activeTab === "notes" && <NotesManager />}
       </div>
     </div>
   );

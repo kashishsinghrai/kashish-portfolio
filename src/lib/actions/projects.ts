@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/session";
+import { invalidatePortfolioTags, PORTFOLIO_TAGS } from "@/lib/cache-tags";
 
 const safeUrlSchema = z
   .string()
@@ -17,19 +17,30 @@ const safeUrlSchema = z
 
 const projectSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  description: z.string().trim().min(1).max(5000),
-  tags: z.array(z.string().trim().min(1).max(40)).max(20),
-  demoUrl: safeUrlSchema,
-  sourceUrl: safeUrlSchema,
-  articleUrl: safeUrlSchema,
-  imageUrl: safeUrlSchema,
-  year: z.string().trim().min(4).max(20),
+  slug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(140)
+    .regex(/^[a-z0-9-]+$/),
+  summary: z.string().trim().min(1).max(500),
+  longDescription: z.string().trim().min(1).max(20000),
+  techTags: z.array(z.string().trim().min(1).max(40)).max(20),
+  liveUrl: safeUrlSchema,
+  githubUrl: safeUrlSchema,
+  docsUrl: safeUrlSchema,
+  coverImage: safeUrlSchema,
+  startDate: z.string().trim().max(40).optional().nullable(),
+  endDate: z.string().trim().max(40).optional().nullable(),
   featured: z.boolean(),
+  status: z.enum(["DRAFT", "PUBLISHED"]).default("PUBLISHED"),
 });
 
 export async function getProjects() {
+  await requireAuth();
   return prisma.project.findMany({
-    orderBy: { createdAt: "desc" },
+    where: { deletedAt: null },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
   });
 }
 
@@ -40,20 +51,22 @@ export async function createProject(data: z.input<typeof projectSchema>) {
   const project = await prisma.project.create({
     data: {
       title: parsed.title,
-      description: parsed.description,
-      tags: parsed.tags,
-      demoUrl: parsed.demoUrl || null,
-      sourceUrl: parsed.sourceUrl || null,
-      articleUrl: parsed.articleUrl || null,
-      imageUrl: parsed.imageUrl || null,
-      year: parsed.year,
+      slug: parsed.slug,
+      summary: parsed.summary,
+      longDescription: parsed.longDescription,
+      techTags: parsed.techTags,
+      liveUrl: parsed.liveUrl || null,
+      githubUrl: parsed.githubUrl || null,
+      docsUrl: parsed.docsUrl || null,
+      coverImage: parsed.coverImage || null,
+      startDate: parsed.startDate || null,
+      endDate: parsed.endDate || null,
       featured: parsed.featured,
+      status: parsed.status,
     },
   });
 
-  revalidatePath("/");
-  revalidatePath("/projects");
-  revalidatePath("/admin");
+  invalidatePortfolioTags([PORTFOLIO_TAGS.projects], ["/", "/projects", `/projects/${project.slug}`]);
   return project;
 }
 
@@ -68,41 +81,46 @@ export async function updateProject(
     where: { id: z.string().uuid().parse(id) },
     data: {
       ...(parsed.title !== undefined ? { title: parsed.title } : {}),
-      ...(parsed.description !== undefined
-        ? { description: parsed.description }
+      ...(parsed.slug !== undefined ? { slug: parsed.slug } : {}),
+      ...(parsed.summary !== undefined ? { summary: parsed.summary } : {}),
+      ...(parsed.longDescription !== undefined
+        ? { longDescription: parsed.longDescription }
         : {}),
-      ...(parsed.tags !== undefined ? { tags: parsed.tags } : {}),
-      ...(parsed.demoUrl !== undefined
-        ? { demoUrl: parsed.demoUrl || null }
+      ...(parsed.techTags !== undefined ? { techTags: parsed.techTags } : {}),
+      ...(parsed.liveUrl !== undefined
+        ? { liveUrl: parsed.liveUrl || null }
         : {}),
-      ...(parsed.sourceUrl !== undefined
-        ? { sourceUrl: parsed.sourceUrl || null }
+      ...(parsed.githubUrl !== undefined
+        ? { githubUrl: parsed.githubUrl || null }
         : {}),
-      ...(parsed.articleUrl !== undefined
-        ? { articleUrl: parsed.articleUrl || null }
+      ...(parsed.docsUrl !== undefined
+        ? { docsUrl: parsed.docsUrl || null }
         : {}),
-      ...(parsed.imageUrl !== undefined
-        ? { imageUrl: parsed.imageUrl || null }
+      ...(parsed.coverImage !== undefined
+        ? { coverImage: parsed.coverImage || null }
         : {}),
-      ...(parsed.year !== undefined ? { year: parsed.year } : {}),
+      ...(parsed.startDate !== undefined
+        ? { startDate: parsed.startDate || null }
+        : {}),
+      ...(parsed.endDate !== undefined
+        ? { endDate: parsed.endDate || null }
+        : {}),
       ...(parsed.featured !== undefined ? { featured: parsed.featured } : {}),
+      ...(parsed.status !== undefined ? { status: parsed.status } : {}),
     },
   });
 
-  revalidatePath("/");
-  revalidatePath("/projects");
-  revalidatePath("/admin");
+  invalidatePortfolioTags([PORTFOLIO_TAGS.projects], ["/", "/projects", `/projects/${project.slug}`]);
   return project;
 }
 
 export async function deleteProject(id: string) {
   await requireAuth();
-  await prisma.project.delete({
+  const project = await prisma.project.update({
     where: { id: z.string().uuid().parse(id) },
+    data: { deletedAt: new Date() },
   });
 
-  revalidatePath("/");
-  revalidatePath("/projects");
-  revalidatePath("/admin");
+  invalidatePortfolioTags([PORTFOLIO_TAGS.projects], ["/", "/projects", `/projects/${project.slug}`]);
   return { success: true };
 }

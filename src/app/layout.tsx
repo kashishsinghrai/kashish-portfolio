@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -89,7 +90,9 @@ export default function RootLayout({
             <a href="#main-content" className="skip-link">
               Skip to main content
             </a>
-            <Navbar showBlog={false} />
+            <Suspense fallback={<header className="elevated-nav sticky top-0 z-40 h-16 w-full" />}>
+              <Navbar showBlog={false} />
+            </Suspense>
             <main id="main-content" className="flex-1 w-full">
               {children}
             </main>

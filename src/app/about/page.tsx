@@ -1,11 +1,8 @@
-export const dynamic = "force-dynamic";
-
 import type { Metadata } from "next";
 import AvatarImage from "@/components/AvatarImage";
 import Footer from "@/components/Footer/Footer";
 import { TechPill } from "@/components/ui/TechPill";
-import { prisma } from "@/lib/db";
-import { hasDatabaseUrl } from "@/lib/env";
+import { getPublicSetting, getPublicSkillCategories } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "About",
@@ -14,34 +11,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-const currentLearning = [
-  "Python backend development",
-  "SQL and relational database design",
-  "Data structures and algorithms",
-];
-
-const coreTools = [
-  "TypeScript",
-  "JavaScript",
-  "Next.js",
-  "Node.js",
-  "Express",
-  "PostgreSQL",
-  "MongoDB",
-  "Prisma",
-  "Flutter",
-  "Dart",
-];
-
 export default async function AboutPage() {
-  let profile = null;
-  if (hasDatabaseUrl()) {
-    try {
-      profile = await prisma.profile.findFirst();
-    } catch {
-      profile = null;
-    }
-  }
+  const [setting, categories] = await Promise.all([
+    getPublicSetting(),
+    getPublicSkillCategories(),
+  ]);
 
   return (
     <>
@@ -53,14 +27,12 @@ export default async function AboutPage() {
             </p>
             <h1>Kashish Singh</h1>
             <div className="prose-measure space-y-4 text-base leading-relaxed text-muted whitespace-pre-wrap">
-              {profile?.bio
-                ? profile.bio
-                : "I am Kashish Singh, a backend-focused full-stack developer based in Ahmedabad, Gujarat, India. I am pursuing a B.Tech in Computer Science and Engineering at Rai University (Jul 2024 – Jul 2028, currently 6th semester) and am open to backend and full-stack internships.\n\nI work across JavaScript, TypeScript, Node.js, Express, Next.js, PostgreSQL, MongoDB, Prisma, and Flutter, focusing on authentication, databases, and clean APIs."}
+              {setting.aboutBio}
             </div>
           </div>
 
           <div className="w-full max-w-[280px]">
-            <AvatarImage src={profile?.avatarUrl} />
+            <AvatarImage src={setting.avatarUrl} />
           </div>
         </div>
 
@@ -73,24 +45,24 @@ export default async function AboutPage() {
             <p className="font-mono text-xs text-muted">
               Jul 2024 – Jul 2028 · 6th Semester · Ahmedabad, Gujarat, India
             </p>
-            <div className="pt-2">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-                Currently learning
-              </p>
-              <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
-                {currentLearning.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
+            {setting.aboutFocus.length > 0 && (
+              <div className="pt-2">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                  Currently learning
+                </p>
+                <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
+                  {setting.aboutFocus.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
 
           <section id="navojit" className="surface-card space-y-4 p-6">
-            <h2 className="text-xl font-bold">Navojit Technologies</h2>
+            <h2 className="text-xl font-bold">{setting.navojitTitle}</h2>
             <p className="text-sm leading-relaxed text-muted">
-              Navojit Technologies is my Udyam-registered sole proprietorship
-              (started September 2025) providing web and mobile software
-              development services.
+              {setting.navojitText}
             </p>
             <div className="pt-2">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
@@ -100,35 +72,32 @@ export default async function AboutPage() {
                 <li>
                   Email:{" "}
                   <a
-                    href="mailto:kashishsingh.tech@gmail.com"
+                    href={`mailto:${setting.contactEmail}`}
                     className="text-primary hover:underline"
                   >
-                    kashishsingh.tech@gmail.com
+                    {setting.contactEmail}
                   </a>
                 </li>
                 <li>
                   GitHub:{" "}
                   <a
-                    href={profile?.githubUrl || "https://github.com/kashishsinghrai"}
+                    href={setting.githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline"
                   >
-                    github.com/kashishsinghrai
+                    {setting.githubUrl.replace(/^https?:\/\//, "")}
                   </a>
                 </li>
                 <li>
                   LinkedIn:{" "}
                   <a
-                    href={
-                      profile?.linkedinUrl ||
-                      "https://www.linkedin.com/in/kashishsinghrai"
-                    }
+                    href={setting.linkedinUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline"
                   >
-                    linkedin.com/in/kashishsinghrai
+                    {setting.linkedinUrl.replace(/^https?:\/\/(www\.)?/, "")}
                   </a>
                 </li>
               </ul>
@@ -136,16 +105,30 @@ export default async function AboutPage() {
           </section>
         </div>
 
-        <section className="mt-8 surface-card space-y-4 p-6">
-          <h2 className="text-xl font-bold">Core Stack</h2>
-          <div className="flex flex-wrap gap-2">
-            {coreTools.map((tool) => (
-              <TechPill key={tool}>{tool}</TechPill>
+        <section className="mt-8 surface-card space-y-6 p-6">
+          <h2 className="text-xl font-bold">Technical Skills</h2>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {categories.map((cat) => (
+              <div key={cat.id} className="space-y-2.5">
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
+                  {cat.name}
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {cat.skills.map((skill) => (
+                    <TechPill key={skill.id}>{skill.name}</TechPill>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </section>
       </div>
-      <Footer />
+      <Footer
+        footerText={setting.footerText}
+        githubUrl={setting.githubUrl}
+        linkedinUrl={setting.linkedinUrl}
+        contactEmail={setting.contactEmail}
+      />
     </>
   );
 }

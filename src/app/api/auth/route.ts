@@ -1,5 +1,3 @@
-export const dynamic = "force-dynamic";
-
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { verifyPassword, signSessionToken } from "@/lib/auth";

@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/session";
+import { invalidatePortfolioTags, PORTFOLIO_TAGS } from "@/lib/cache-tags";
 
 const postSchema = z.object({
   title: z.string().trim().min(1).max(160),
@@ -13,8 +13,9 @@ const postSchema = z.object({
     .min(1)
     .max(160)
     .regex(/^[a-z0-9-]+$/),
+  summary: z.string().trim().max(500).optional().nullable(),
   content: z.string().trim().min(1),
-  published: z.boolean(),
+  status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
   readTime: z.number().int().min(1).max(120),
 });
 
@@ -22,9 +23,12 @@ export async function getPosts(includeUnpublished = false) {
   if (includeUnpublished) {
     await requireAuth();
   }
-  return prisma.blogPost.findMany({
-    where: includeUnpublished ? undefined : { published: true },
-    orderBy: { createdAt: "desc" },
+  return prisma.post.findMany({
+    where: {
+      deletedAt: null,
+      ...(includeUnpublished ? {} : { status: "PUBLISHED" }),
+    },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
   });
 }
 
@@ -32,14 +36,19 @@ export async function createPost(data: z.input<typeof postSchema>) {
   await requireAuth();
   const parsed = postSchema.parse(data);
 
-  const post = await prisma.blogPost.create({
-    data: parsed,
+  const post = await prisma.post.create({
+    data: {
+      title: parsed.title,
+      slug: parsed.slug,
+      summary: parsed.summary || null,
+      content: parsed.content,
+      status: parsed.status,
+      readTime: parsed.readTime,
+      publishedAt: parsed.status === "PUBLISHED" ? new Date() : null,
+    },
   });
 
-  revalidatePath("/");
-  revalidatePath("/blog");
-  revalidatePath(`/blog/${post.slug}`);
-  revalidatePath("/admin");
+  invalidatePortfolioTags([PORTFOLIO_TAGS.posts], ["/", "/blog", `/blog/${post.slug}`]);
   return post;
 }
 
@@ -50,27 +59,25 @@ export async function updatePost(
   await requireAuth();
   const parsed = postSchema.partial().parse(data);
 
-  const post = await prisma.blogPost.update({
+  const post = await prisma.post.update({
     where: { id: z.string().uuid().parse(id) },
-    data: parsed,
+    data: {
+      ...parsed,
+      ...(parsed.status === "PUBLISHED" ? { publishedAt: new Date() } : {}),
+    },
   });
 
-  revalidatePath("/");
-  revalidatePath("/blog");
-  revalidatePath(`/blog/${post.slug}`);
-  revalidatePath("/admin");
+  invalidatePortfolioTags([PORTFOLIO_TAGS.posts], ["/", "/blog", `/blog/${post.slug}`]);
   return post;
 }
 
 export async function deletePost(id: string) {
   await requireAuth();
-  const post = await prisma.blogPost.delete({
+  const post = await prisma.post.update({
     where: { id: z.string().uuid().parse(id) },
+    data: { deletedAt: new Date() },
   });
 
-  revalidatePath("/");
-  revalidatePath("/blog");
-  revalidatePath(`/blog/${post.slug}`);
-  revalidatePath("/admin");
+  invalidatePortfolioTags([PORTFOLIO_TAGS.posts], ["/", "/blog", `/blog/${post.slug}`]);
   return { success: true };
 }
