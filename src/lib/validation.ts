@@ -1,5 +1,34 @@
 import { z } from "zod";
 
+export const safeUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "URL must be 500 characters or fewer.")
+  .refine(
+    (val) => {
+      if (val === "") return true;
+      if (val.startsWith("/") && !val.startsWith("//")) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL must use http(s):// or start with /." },
+  );
+
+export const slugSchema = z
+  .string()
+  .trim()
+  .min(1, "Slug is required.")
+  .max(140, "Slug must be 140 characters or fewer.")
+  .regex(/^[a-z0-9-]+$/, "Slug may only contain lowercase letters, numbers, and hyphens.");
+
+export const contentStatusSchema = z.enum(["DRAFT", "PUBLISHED"]);
+
+export const skillLevelSchema = z.enum(["CORE", "COMFORTABLE", "LEARNING"]);
+
 export const contactFormSchema = z.object({
   name: z
     .string()

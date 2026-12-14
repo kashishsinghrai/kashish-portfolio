@@ -21,3 +21,8 @@
 - **Contact rate limiting & spam defense:** Added honeypot validation, Zod schemas shared between client (`react-hook-form`) and `/api/contact`, salted IP hashing, and PostgreSQL `RateLimit` storage (5/hour/IP) with automatic in-memory fallback when offline.
 - **Resume streaming endpoint:** Added `/api/resume` to serve either Admin-configured PDF URLs or the local fallback PDF with `Content-Disposition` filename `Kashish_Singh_Resume.pdf`.
 
+
+## M4 — Admin Core & CRUD Modules
+- **Route isolation & session architecture:** Placed authenticated CMS routes under `src/app/admin/(protected)/` with `<Suspense>` session gating while keeping `/admin/login` standalone, plus `src/proxy.ts` enforcing `X-Robots-Tag: noindex, nofollow` and early redirect for unauthenticated requests.
+- **Database-backed revocation & CSRF:** Bound cookie sessions to hashed server `Session` rows with 1-hour sliding rotation, optional AES-256-GCM encrypted TOTP 2FA (`otpauth` + `qrcode`), rate-limited login attempts with 5-failure account lockouts, and HMAC-signed `ks_csrf` tokens validated on Server Actions.
+- **Soft-delete recovery & audit logging:** Added 30-day soft-delete restore (`TrashSection`) and `AuditLog` persistence across Projects (full case-study + screenshots editor), Skills & Categories, Experience & Training, and draft-first Achievements.
