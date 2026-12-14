@@ -1,12 +1,23 @@
 "use client";
 
 import * as React from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, type Resolver } from "react-hook-form";
 import { Send, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { contactFormSchema, type ContactFormValues } from "@/lib/validation";
+import type { ContactFormValues } from "@/lib/validation";
+
+const lazyContactResolver: Resolver<ContactFormValues> = async (
+  values,
+  context,
+  options,
+) => {
+  const [{ zodResolver }, { contactFormSchema }] = await Promise.all([
+    import("@hookform/resolvers/zod"),
+    import("@/lib/validation"),
+  ]);
+  return zodResolver(contactFormSchema)(values, context, options);
+};
 
 export function ContactForm({
   contactEmail = "kashishsingh.tech@gmail.com",
@@ -23,7 +34,7 @@ export function ContactForm({
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ContactFormValues>({
-    resolver: zodResolver(contactFormSchema),
+    resolver: lazyContactResolver,
     defaultValues: {
       name: "",
       email: "",

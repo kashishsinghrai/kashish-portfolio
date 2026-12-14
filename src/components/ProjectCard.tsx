@@ -17,7 +17,14 @@ export interface ProjectCardData {
   featured?: boolean;
 }
 
-export function ProjectCard({ project }: { project: ProjectCardData }) {
+export function ProjectCard({
+  project,
+  headingLevel = "h3",
+}: {
+  project: ProjectCardData;
+  headingLevel?: "h2" | "h3";
+}) {
+  const Heading = headingLevel;
   const detailHref = project.slug ? `/projects/${project.slug}` : "/projects";
 
   return (
@@ -52,14 +59,14 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
+          <Heading className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
             <Link
               href={detailHref}
               className="transition-colors hover:text-primary"
             >
               {project.title}
             </Link>
-          </h3>
+          </Heading>
           <p className="text-sm leading-relaxed text-muted">
             {project.summary}
           </p>

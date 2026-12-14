@@ -40,6 +40,7 @@ export default async function ProjectsPage() {
             {projects.map((project) => (
               <ProjectCard
                 key={project.id}
+                headingLevel="h2"
                 project={{
                   slug: project.slug,
                   title: project.title,

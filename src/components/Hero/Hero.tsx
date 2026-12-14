@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { ArrowRight, Download, Mail } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "@/components/BrandIcons";
 import { Button } from "@/components/ui/Button";
@@ -29,12 +26,7 @@ export default function Hero({
   return (
     <section className="hero-backdrop relative overflow-hidden border-b border-border">
       <div className="mx-auto max-w-[1120px] px-4 py-16 sm:px-6 md:py-24">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: "easeOut" }}
-          className="max-w-3xl space-y-6"
-        >
+        <div className="max-w-3xl space-y-6">
           {openToInternships && (
             <Badge variant="accent" className="px-3.5 py-1.5 text-xs">
               <span
@@ -103,7 +95,7 @@ export default function Hero({
           <p className="font-mono text-xs text-muted">
             B.Tech CSE &apos;28, Rai University
           </p>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

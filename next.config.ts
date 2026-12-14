@@ -19,7 +19,7 @@ const cspHeader = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  partialPrefetching: true,
+  partialPrefetching: false,
   serverExternalPackages: ["argon2"],
   images: {
     formats: ["image/avif", "image/webp"],

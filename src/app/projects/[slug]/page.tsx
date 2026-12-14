@@ -22,6 +22,11 @@ import {
   getPublicSetting,
 } from "@/lib/content";
 
+export async function generateStaticParams() {
+  const projects = await getPublicProjects(false);
+  return projects.map((p) => ({ slug: p.slug }));
+}
+
 export async function generateMetadata({
   params,
 }: {
