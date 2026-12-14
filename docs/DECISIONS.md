@@ -41,3 +41,7 @@
 ## M7 — Documentation & Repository Setup
 - **README & Screenshots:** Rewrote `README.md` with plain, accurate copy, an architecture Mermaid flowchart, verified dark/light/detail/admin screenshots in `docs/screenshots/`, complete `.env.example` environment reference, npm script table, and MIT license link.
 - **GitHub metadata steps:** Verified `gh` CLI is not installed locally; added exact `gh repo edit` and GitHub Web UI steps in `README.md` and the final owner checklist to set the repository description, homepage URL, and topics (`nextjs`, `typescript`, `prisma`, `postgresql`, `portfolio`, `cms`, `tailwindcss`).
+
+## M8 — Deployment Checklist & Verification
+- **Deploy runbook & smoke test:** Added `docs/DEPLOY_CHECKLIST.md` (Vercel environment variable checklist by name only, non-destructive backup/migration/seed commands, preview/production verification, and instant rollback steps) plus executable `scripts/smoke-check.mjs` verified locally against `next start`.
+- **Release safety:** Kept `main` untouched across M1–M8 (`feat/m1-foundation` through `feat/m8-deploy`) awaiting owner review and merge approval.
