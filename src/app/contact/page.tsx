@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Mail } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "@/components/BrandIcons";
-import { Button } from "@/components/ui/Button";
+import { ContactForm } from "@/components/ContactForm";
 import Footer from "@/components/Footer/Footer";
+import { getPublicSetting } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const setting = await getPublicSetting();
+
   return (
     <>
       <div className="mx-auto max-w-[1120px] px-4 py-14 sm:px-6 md:py-20">
@@ -22,56 +25,60 @@ export default function ContactPage() {
           <h1>Get in Touch</h1>
           <p className="prose-measure text-base text-muted sm:text-lg">
             Open to backend and full-stack software engineering internships.
-            Reach out directly by email or connect on GitHub and LinkedIn.
+            Send a message using the form or reach out directly via email.
           </p>
         </header>
 
-        <div className="surface-card max-w-2xl space-y-6 p-6 sm:p-8">
-          <div className="space-y-2">
-            <h2 className="text-xl font-bold">Direct Email</h2>
-            <p className="text-sm text-muted">
-              The fastest way to reach me is at{" "}
-              <a
-                href="mailto:kashishsingh.tech@gmail.com"
-                className="font-medium text-primary hover:underline"
-              >
-                kashishsingh.tech@gmail.com
-              </a>
-              .
-            </p>
-          </div>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.4fr_1fr]">
+          <ContactForm contactEmail={setting.contactEmail} />
 
-          <div className="flex flex-wrap gap-3">
-            <Button asChild>
-              <a href="mailto:kashishsingh.tech@gmail.com">
-                <Mail className="h-4 w-4" />
-                <span>Send Email</span>
-              </a>
-            </Button>
-            <Button asChild variant="secondary">
-              <a
-                href="https://www.linkedin.com/in/kashishsinghrai"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <LinkedInIcon className="h-4 w-4" />
-                <span>LinkedIn</span>
-              </a>
-            </Button>
-            <Button asChild variant="secondary">
-              <a
-                href="https://github.com/kashishsinghrai"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <GitHubIcon className="h-4 w-4" />
-                <span>GitHub</span>
-              </a>
-            </Button>
-          </div>
+          <aside className="surface-card h-fit space-y-5 p-6 sm:p-8">
+            <h2 className="text-lg font-bold">Direct Links</h2>
+            <ul className="space-y-3 text-sm text-muted">
+              <li>
+                <a
+                  href={`mailto:${setting.contactEmail}`}
+                  className="inline-flex items-center gap-2.5 text-foreground hover:text-primary"
+                >
+                  <Mail className="h-4 w-4 text-primary" />
+                  <span>{setting.contactEmail}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={setting.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 text-foreground hover:text-primary"
+                >
+                  <GitHubIcon className="h-4 w-4 text-primary" />
+                  <span>GitHub (@kashishsinghrai)</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={setting.linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 text-foreground hover:text-primary"
+                >
+                  <LinkedInIcon className="h-4 w-4 text-primary" />
+                  <span>LinkedIn</span>
+                </a>
+              </li>
+            </ul>
+            <p className="border-t border-border pt-4 font-mono text-xs text-muted">
+              Ahmedabad, Gujarat, India
+            </p>
+          </aside>
         </div>
       </div>
-      <Footer />
+      <Footer
+        footerText={setting.footerText}
+        githubUrl={setting.githubUrl}
+        linkedinUrl={setting.linkedinUrl}
+        contactEmail={setting.contactEmail}
+      />
     </>
   );
 }

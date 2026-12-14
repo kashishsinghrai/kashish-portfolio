@@ -62,7 +62,10 @@ export default function Hero({
             </Button>
 
             <Button asChild variant="secondary" size="lg">
-              <a href="/Kashish_Singh_Resume.pdf" download="Kashish_Singh_Resume.pdf">
+              <a
+                href="/api/resume?download=1"
+                download="Kashish_Singh_Resume.pdf"
+              >
                 <Download className="h-4 w-4" />
                 <span>Download resume</span>
               </a>

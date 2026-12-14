@@ -11,23 +11,34 @@ import { cn } from "@/lib/utils";
 
 interface NavbarProps {
   showBlog?: boolean;
+  showProjects?: boolean;
+  showAbout?: boolean;
+  showResume?: boolean;
+  showContact?: boolean;
+  contactEmail?: string;
 }
 
-export default function Navbar({ showBlog = false }: NavbarProps) {
+export default function Navbar({
+  showBlog = false,
+  showProjects = true,
+  showAbout = true,
+  showResume = true,
+  showContact = true,
+  contactEmail = "kashishsingh.tech@gmail.com",
+}: NavbarProps) {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
 
-  // Hide public navbar inside admin workspace
   if (pathname?.startsWith("/admin")) {
     return null;
   }
 
   const navItems = [
-    { name: "Projects", href: "/projects" },
-    { name: "About", href: "/about" },
+    ...(showProjects ? [{ name: "Projects", href: "/projects" }] : []),
+    ...(showAbout ? [{ name: "About", href: "/about" }] : []),
     ...(showBlog ? [{ name: "Blog", href: "/blog" }] : []),
-    { name: "Resume", href: "/resume" },
-    { name: "Contact", href: "/contact" },
+    ...(showResume ? [{ name: "Resume", href: "/resume" }] : []),
+    ...(showContact ? [{ name: "Contact", href: "/contact" }] : []),
   ];
 
   return (
@@ -46,9 +57,7 @@ export default function Navbar({ showBlog = false }: NavbarProps) {
         <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
           {navItems.map((item) => {
             const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+              pathname === item.href || pathname?.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
@@ -70,7 +79,7 @@ export default function Navbar({ showBlog = false }: NavbarProps) {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <Button asChild size="sm" className="hidden md:inline-flex">
-            <a href="mailto:kashishsingh.tech@gmail.com">Email me</a>
+            <a href={`mailto:${contactEmail}`}>Email me</a>
           </Button>
 
           <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -142,10 +151,10 @@ export default function Navbar({ showBlog = false }: NavbarProps) {
                 <div className="mt-auto border-t border-border pt-4">
                   <Button asChild className="w-full">
                     <a
-                      href="mailto:kashishsingh.tech@gmail.com"
+                      href={`mailto:${contactEmail}`}
                       onClick={() => setOpen(false)}
                     >
-                      kashishsingh.tech@gmail.com
+                      {contactEmail}
                     </a>
                   </Button>
                 </div>

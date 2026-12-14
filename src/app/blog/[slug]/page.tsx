@@ -2,11 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeSanitize from "rehype-sanitize";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import Footer from "@/components/Footer/Footer";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TechPill } from "@/components/ui/TechPill";
 import { getPublicPostBySlug, getPublicSetting } from "@/lib/content";
 
 export async function generateMetadata({
@@ -19,7 +18,8 @@ export async function generateMetadata({
   if (!post) return { title: "Post Not Found" };
   return {
     title: post.seoTitle || post.title,
-    description: post.seoDescription || post.summary || post.content.slice(0, 160),
+    description:
+      post.seoDescription || post.summary || post.content.slice(0, 160),
     alternates: { canonical: `/blog/${post.slug}` },
   };
 }
@@ -66,17 +66,17 @@ async function BlogPostBody({
             <span>{post.readTime} min read</span>
           </div>
           <h1>{post.title}</h1>
+          {post.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {post.tags.map((tag) => (
+                <TechPill key={tag}>{tag}</TechPill>
+              ))}
+            </div>
+          )}
         </header>
 
         <div className="surface-card p-6 sm:p-8">
-          <div className="prose-measure space-y-4 text-base leading-relaxed text-foreground">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              rehypePlugins={[rehypeSanitize]}
-            >
-              {post.content}
-            </ReactMarkdown>
-          </div>
+          <MarkdownRenderer content={post.content} />
         </div>
       </article>
       <Footer

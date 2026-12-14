@@ -15,3 +15,9 @@
 - **Achievements visibility default:** Seeded the two Section 3 achievements as `DRAFT` pending owner review/publish in Admin.
 - **Next.js 16 Cache Components + Snapshot Fallback:** Enabled `cacheComponents: true` in `next.config.ts`, replaced `force-dynamic` across public pages with `'use cache'`, `cacheLife('hours')`, `cacheTag`, and `updateTag` / `revalidateTag(..., 'max')`, and wired `content/snapshot.json` fallback in `src/lib/content.ts`.
 - **Legacy `/notes` retirement:** Added permanent redirects from `/notes` and `/notes/:path*` to `/blog` in `next.config.ts`.
+
+## M3 — Public Site & SEO
+- **Server-side syntax highlighting & lightweight Mermaid rendering:** Rendered code blocks via `shiki` `codeToTokens` in Server Components (no client highlighter bundle) and parsed `flowchart` Mermaid edges into accessible CSS/flexbox cards so zero heavy diagram libraries ship to public routes.
+- **Contact rate limiting & spam defense:** Added honeypot validation, Zod schemas shared between client (`react-hook-form`) and `/api/contact`, salted IP hashing, and PostgreSQL `RateLimit` storage (5/hour/IP) with automatic in-memory fallback when offline.
+- **Resume streaming endpoint:** Added `/api/resume` to serve either Admin-configured PDF URLs or the local fallback PDF with `Content-Disposition` filename `Kashish_Singh_Resume.pdf`.
+

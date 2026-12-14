@@ -41,6 +41,7 @@ export default async function ProjectsPage() {
               <ProjectCard
                 key={project.id}
                 project={{
+                  slug: project.slug,
                   title: project.title,
                   summary: project.summary,
                   tags: project.techTags,

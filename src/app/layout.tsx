@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-import Navbar from "@/components/Navbar/Navbar";
+import { SiteNavbar } from "@/components/SiteNavbar";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 
@@ -67,6 +68,12 @@ export const metadata: Metadata = {
     siteName: "Kashish Singh",
     type: "website",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kashish Singh | Full-Stack Developer",
+    description:
+      "B.Tech CSE student (2028) building web and mobile apps with Next.js, Node.js, Flutter and Python. Open to internships.",
+  },
 };
 
 export default function RootLayout({
@@ -90,14 +97,19 @@ export default function RootLayout({
             <a href="#main-content" className="skip-link">
               Skip to main content
             </a>
-            <Suspense fallback={<header className="elevated-nav sticky top-0 z-40 h-16 w-full" />}>
-              <Navbar showBlog={false} />
+            <Suspense
+              fallback={
+                <header className="elevated-nav sticky top-0 z-40 h-16 w-full" />
+              }
+            >
+              <SiteNavbar />
             </Suspense>
             <main id="main-content" className="flex-1 w-full">
               {children}
             </main>
           </ToastProvider>
         </ThemeProvider>
+        {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
   );
