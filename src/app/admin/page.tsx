@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { isAuthenticated as checkAuth, logout as logoutAction } from "@/lib/session";
+import { checkAuthAction, logoutAction } from "@/lib/actions/auth";
 
 import AboutManager from "./AboutManager";
 import ProjectsManager from "./ProjectsManager";
@@ -10,19 +9,17 @@ import PostsManager from "./PostsManager";
 import NotesManager from "./NotesManager";
 
 export default function AdminPage() {
-  const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  
-  // High-Level Dashboard Tab State
-  const [activeTab, setActiveTab] = useState<"overview" | "about" | "projects" | "posts" | "notes">("overview");
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "about" | "projects" | "posts" | "notes"
+  >("overview");
 
-  // Check HttpOnly cookie via Server Action
   useEffect(() => {
-    checkAuth().then(setIsAuthenticated);
+    checkAuthAction().then(setIsAuthenticated).catch(() => setIsAuthenticated(false));
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -36,16 +33,16 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
+      const data = (await res.json()) as { success?: boolean; error?: string };
 
-      const data = await res.json();
-
-      if (res.ok && data.access_token) {
+      if (res.ok && data.success) {
         setIsAuthenticated(true);
+        setPassword("");
       } else {
-        setError(data.error || "Invalid credentials. Access denied.");
+        setError(data.error || "Invalid credentials.");
       }
-    } catch (err) {
-      setError("System failure during authentication.");
+    } catch {
+      setError("Authentication request failed.");
     } finally {
       setLoading(false);
     }
@@ -58,64 +55,77 @@ export default function AdminPage() {
 
   if (isAuthenticated === null) {
     return (
-      <div className="flex h-[80vh] items-center justify-center text-zinc-500 font-medium">
-        Authenticating ecosystem...
+      <div className="flex h-[70vh] items-center justify-center text-sm text-muted">
+        Checking session...
       </div>
     );
   }
 
-  // Render Login Form if unauthenticated
   if (!isAuthenticated) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[80vh]">
-        <div className="w-full max-w-md bg-zinc-900/50 border border-zinc-800 rounded-2xl p-8 shadow-2xl backdrop-blur-md">
+      <div className="flex min-h-[75vh] flex-col items-center justify-center">
+        <div className="surface-card w-full max-w-md p-8">
           <div className="mb-8 text-center">
-            <div className="w-12 h-12 bg-white rounded-full mx-auto mb-4 flex items-center justify-center">
-              <span className="text-black font-bold text-xl">KS</span>
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <span className="font-mono text-lg font-bold">KS</span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">System Gateway</h1>
-            <p className="text-sm text-zinc-400 mt-2">Enter founder credentials to access the ecosystem.</p>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              Admin Sign In
+            </h1>
+            <p className="mt-2 text-sm text-muted">
+              Sign in with your administrator credentials.
+            </p>
           </div>
-          
+
           {error && (
-            <div className="mb-6 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm text-center font-medium">
+            <div className="mb-6 rounded-xl border border-danger/30 bg-danger/10 p-3 text-center text-sm font-medium text-danger">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-5">
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-widest">
-                Identifier
+              <label
+                htmlFor="admin-email"
+                className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted"
+              >
+                Email
               </label>
-              <input 
-                type="email" 
+              <input
+                id="admin-email"
+                type="email"
                 required
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-white transition-all shadow-inner"
-                placeholder="founder@navojit.com"
+                className="w-full rounded-xl border border-border bg-elevated px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                placeholder="kashishsingh.tech@gmail.com"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-widest">
-                Passkey
+              <label
+                htmlFor="admin-password"
+                className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted"
+              >
+                Password
               </label>
-              <input 
-                type="password" 
+              <input
+                id="admin-password"
+                type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-white transition-all shadow-inner"
+                className="w-full rounded-xl border border-border bg-elevated px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 placeholder="••••••••"
               />
             </div>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               disabled={loading}
-              className="w-full bg-white text-black font-bold rounded-lg px-4 py-3 mt-4 hover:bg-zinc-200 transition-colors disabled:opacity-50"
+              className="mt-2 h-11 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {loading ? "Authenticating..." : "Initialize Session"}
+              {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
         </div>
@@ -123,34 +133,34 @@ export default function AdminPage() {
     );
   }
 
-  // Premium CMS Layout (Sidebar + Content)
   const navItems = [
-    { id: "overview", label: "Dashboard Overview" },
-    { id: "about", label: "About (Profile)" },
-    { id: "projects", label: "Projects Database" },
-    { id: "posts", label: "Knowledge Hub (Blogs)" },
-    { id: "notes", label: "Engineering Notes" },
+    { id: "overview", label: "Dashboard" },
+    { id: "about", label: "Profile" },
+    { id: "projects", label: "Projects" },
+    { id: "posts", label: "Posts" },
+    { id: "notes", label: "Notes" },
   ] as const;
 
   return (
-    <div className="min-h-screen pt-24 px-4 max-w-7xl mx-auto flex flex-col md:flex-row gap-8 animate-in fade-in duration-500">
-      
-      {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 shrink-0 space-y-6">
+    <div className="flex flex-col gap-8 md:flex-row">
+      <aside className="w-full shrink-0 space-y-6 md:w-60">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Navojit CMS</h1>
-          <p className="text-zinc-500 text-sm mt-1 font-medium">Authorized Session</p>
+          <h1 className="text-xl font-bold tracking-tight text-foreground">
+            Portfolio CMS
+          </h1>
+          <p className="mt-1 text-xs text-muted">Authenticated session</p>
         </div>
-        
-        <nav className="flex flex-col space-y-1">
-          {navItems.map(item => (
+
+        <nav className="flex flex-wrap gap-1.5 md:flex-col">
+          {navItems.map((item) => (
             <button
               key={item.id}
+              type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                activeTab === item.id 
-                  ? 'bg-white text-black shadow-md' 
-                  : 'text-zinc-400 hover:bg-zinc-800/50 hover:text-white'
+              className={`rounded-xl px-4 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
+                activeTab === item.id
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted hover:bg-elevated hover:text-foreground"
               }`}
             >
               {item.label}
@@ -158,40 +168,43 @@ export default function AdminPage() {
           ))}
         </nav>
 
-        <button 
+        <button
+          type="button"
           onClick={handleLogout}
-          className="w-full text-left px-4 py-2.5 text-sm font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition-colors mt-8"
+          className="w-full rounded-xl border border-danger/30 px-4 py-2.5 text-left text-sm font-medium text-danger transition-colors hover:bg-danger/10 cursor-pointer"
         >
-          Terminate Session
+          Sign out
         </button>
       </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 min-w-0 pb-20">
+      <div className="min-w-0 flex-1 pb-16">
         {activeTab === "overview" && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-            {navItems.filter(i => i.id !== 'overview').map(item => (
-              <div 
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className="bg-zinc-900/40 border border-zinc-800/50 rounded-2xl p-6 hover:border-zinc-500/50 transition-all cursor-pointer group backdrop-blur-sm shadow-xl"
-              >
-                <h2 className="text-xl font-bold text-white mb-2 group-hover:text-blue-400 transition-colors flex items-center justify-between">
-                  {item.label} <span>→</span>
-                </h2>
-                <p className="text-zinc-500 text-sm leading-relaxed">
-                  Manage content and structure for the {item.label.toLowerCase()} module.
-                </p>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {navItems
+              .filter((i) => i.id !== "overview")
+              .map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className="surface-card p-6 text-left cursor-pointer"
+                >
+                  <h2 className="flex items-center justify-between text-lg font-bold text-foreground">
+                    {item.label} <span aria-hidden="true">&rarr;</span>
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    Manage {item.label.toLowerCase()} content.
+                  </p>
+                </button>
+              ))}
           </div>
         )}
-        
+
         {activeTab === "about" && <AboutManager />}
         {activeTab === "projects" && <ProjectsManager />}
         {activeTab === "posts" && <PostsManager />}
         {activeTab === "notes" && <NotesManager />}
-      </main>
+      </div>
     </div>
   );
 }

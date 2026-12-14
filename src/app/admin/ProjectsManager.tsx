@@ -33,14 +33,25 @@ export default function ProjectsManager() {
     try {
       const data = await getProjects();
       setProjects(data);
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error(err);
     }
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchProjects();
+    let active = true;
+    getProjects()
+      .then((data) => {
+        if (active) setProjects(data);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openDrawer = (p?: Project) => {
@@ -83,7 +94,7 @@ export default function ProjectsManager() {
       }
       closeDrawer();
       fetchProjects();
-    } catch (e) {
+    } catch {
       alert("Failed to save project");
     }
     setIsSubmitting(false);
@@ -94,7 +105,7 @@ export default function ProjectsManager() {
     try {
       await deleteProject(id);
       fetchProjects();
-    } catch (e) {
+    } catch {
       alert("Failed to delete project");
     }
   };
@@ -104,7 +115,7 @@ export default function ProjectsManager() {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h2 className="text-2xl font-bold text-white tracking-tight">Portfolio Projects</h2>
-          <p className="text-zinc-500 text-sm mt-1">Manage the Innovation Lab database.</p>
+          <p className="text-zinc-500 text-sm mt-1">Manage portfolio projects.</p>
         </div>
         <button 
           onClick={() => openDrawer()}

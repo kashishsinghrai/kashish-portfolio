@@ -1,84 +1,76 @@
 export const dynamic = "force-dynamic";
 
-import React from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
-import { Metadata } from "next";
+import { hasDatabaseUrl } from "@/lib/env";
+import { EmptyState } from "@/components/ui/EmptyState";
+import Footer from "@/components/Footer/Footer";
 
 export const metadata: Metadata = {
-  title: "Notes | Kashish Singh",
-  description: "Personal notes about software architecture, side projects, and random thoughts.",
+  title: "Notes",
+  description: "Short engineering notes by Kashish Singh.",
 };
 
 export default async function NotesPage() {
-  const notes = await prisma.note.findMany({
-    orderBy: { createdAt: 'desc' }
-  });
+  let notes: {
+    id: string;
+    title: string;
+    category: string | null;
+    createdAt: Date;
+  }[] = [];
 
-  const groupedNotes = notes.reduce((acc, note) => {
-    const year = new Date(note.createdAt).getFullYear().toString();
-    if (!acc[year]) acc[year] = [];
-    acc[year].push(note);
-    return acc;
-  }, {} as Record<string, typeof notes>);
-
-  const sortedYears = Object.keys(groupedNotes).sort((a, b) => Number(b) - Number(a));
-
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit" });
-  };
+  if (hasDatabaseUrl()) {
+    try {
+      notes = await prisma.note.findMany({
+        orderBy: { createdAt: "desc" },
+        select: { id: true, title: true, category: true, createdAt: true },
+      });
+    } catch {
+      notes = [];
+    }
+  }
 
   return (
-    <div className="container mx-auto px-4 md:px-8 py-24 max-w-4xl animate-in fade-in duration-700 slide-in-from-bottom-8">
-      <div className="mb-16">
-        <h1 className="text-4xl md:text-5xl font-extrabold mb-4 tracking-tight text-white flex items-center gap-4">
-          <span className="text-zinc-500 font-mono text-3xl opacity-50">/</span> Notes
-        </h1>
-        <p className="text-zinc-500 text-lg max-w-xl font-mono text-sm leading-relaxed">
-          &gt; Stream of consciousness, raw snippets, and unfiltered architectural thoughts.
-        </p>
-      </div>
+    <>
+      <div className="mx-auto max-w-[1120px] px-4 py-14 sm:px-6 md:py-20">
+        <header className="mb-10 space-y-2">
+          <p className="font-mono text-xs uppercase tracking-wider text-accent">
+            Notes
+          </p>
+          <h1>Engineering Notes</h1>
+        </header>
 
-      <div className="bg-black/50 border border-white/5 rounded-3xl overflow-hidden backdrop-blur-xl">
-        {sortedYears.length > 0 ? (
-          sortedYears.map((year) => (
-            <div key={year} className="mb-0">
-              <div className="bg-white/5 px-6 py-3 border-y border-white/10 first:border-t-0">
-                <h2 className="text-sm font-bold font-mono tracking-widest text-zinc-400">{year}</h2>
-              </div>
-              
-              <ul className="flex flex-col divide-y divide-white/5">
-                {groupedNotes[year].map((note) => (
-                  <li key={note.id} className="group relative">
-                    <Link 
-                      href={`/notes/${note.id}`} 
-                      className="flex flex-col md:flex-row md:items-center gap-3 md:gap-6 px-6 py-5 hover:bg-white/[0.02] transition-colors"
-                    >
-                      <span className="text-xs font-mono font-bold text-zinc-600 w-16 shrink-0">
-                        {formatDate(note.createdAt)}
-                      </span>
-                      
-                      <span className="text-base font-medium text-zinc-300 group-hover:text-white transition-colors truncate">
-                        {note.title}
-                      </span>
-                      
-                      {note.category && (
-                        <span className="text-[10px] font-bold uppercase tracking-widest bg-zinc-900 border border-white/10 text-zinc-500 px-3 py-1 rounded-full ml-0 md:ml-auto truncate max-w-[150px] md:max-w-[200px] shrink-0 group-hover:border-white/20 transition-colors">
-                          {note.category}
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
+        {notes.length === 0 ? (
+          <EmptyState
+            title="No notes published yet"
+            description="Notes created in the admin panel will appear here."
+          />
         ) : (
-          <div className="p-12 text-center">
-             <p className="text-zinc-500 font-mono text-sm">&gt; No records found in the database.</p>
-          </div>
+          <ul className="surface-card divide-y divide-border overflow-hidden">
+            {notes.map((note) => (
+              <li key={note.id}>
+                <Link
+                  href={`/notes/${note.id}`}
+                  className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-elevated/60"
+                >
+                  <span className="font-medium text-foreground">
+                    {note.title}
+                  </span>
+                  <span className="font-mono text-xs text-muted">
+                    {note.createdAt.toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "2-digit",
+                      year: "numeric",
+                    })}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-    </div>
+      <Footer />
+    </>
   );
 }

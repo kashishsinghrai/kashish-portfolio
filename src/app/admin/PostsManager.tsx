@@ -28,16 +28,27 @@ export default function PostsManager() {
   const fetchPosts = async () => {
     setLoading(true);
     try {
-      const data = await getPosts();
+      const data = await getPosts(true);
       setPosts(data);
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error(err);
     }
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchPosts();
+    let active = true;
+    getPosts(true)
+      .then((data) => {
+        if (active) setPosts(data);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openDrawer = (post?: BlogPost) => {
@@ -83,7 +94,7 @@ export default function PostsManager() {
       }
       closeDrawer();
       fetchPosts();
-    } catch (e) {
+    } catch {
       alert("Failed to save post");
     }
     setIsSubmitting(false);
@@ -94,7 +105,7 @@ export default function PostsManager() {
     try {
       await deletePost(id);
       fetchPosts();
-    } catch (e) {
+    } catch {
       alert("Failed to delete post");
     }
   };
@@ -103,8 +114,8 @@ export default function PostsManager() {
     <div className="relative">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">Transmissions</h2>
-          <p className="text-zinc-500 text-sm mt-1">Publish technical literature and engineering notes.</p>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Blog Posts</h2>
+          <p className="text-zinc-500 text-sm mt-1">Manage technical posts and drafts.</p>
         </div>
         <button 
           onClick={() => openDrawer()}
@@ -157,7 +168,7 @@ export default function PostsManager() {
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity" onClick={closeDrawer} />
           <div className="fixed inset-y-0 right-0 w-full md:w-[700px] bg-zinc-950 border-l border-zinc-800 z-50 shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
             <div className="flex justify-between items-center p-6 border-b border-zinc-800">
-              <h3 className="text-xl font-bold text-white">{editId ? "Edit Transmission" : "New Transmission"}</h3>
+              <h3 className="text-xl font-bold text-white">{editId ? "Edit Post" : "New Post"}</h3>
               <button onClick={closeDrawer} className="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
             </div>
             
@@ -190,7 +201,7 @@ export default function PostsManager() {
               <div className="flex gap-4">
                 <button type="button" onClick={closeDrawer} className="flex-1 bg-zinc-900 text-white py-3 rounded-lg font-bold hover:bg-zinc-800 transition-colors">Cancel</button>
                 <button type="submit" form="post-form" disabled={isSubmitting} className="flex-1 bg-white text-black py-3 rounded-lg font-bold hover:bg-zinc-200 transition-colors disabled:opacity-50">
-                  {isSubmitting ? "Saving..." : "Save Transmission"}
+                  {isSubmitting ? "Saving..." : "Save Post"}
                 </button>
               </div>
             </div>

@@ -1,11 +1,11 @@
 {
-  "name": "Kashish Singh | Software Developer",
-  "short_name": "Kashish",
-  "description": "Portfolio of Kashish Singh, Founder of Navojit",
+  "name": "Kashish Singh | Full-Stack Developer",
+  "short_name": "Kashish Singh",
+  "description": "Backend-focused full-stack developer building web and mobile apps with Next.js, Node.js, Flutter, and PostgreSQL.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f0e8",
-  "theme_color": "#d16b1a",
+  "background_color": "#070B14",
+  "theme_color": "#4C8DFF",
   "icons": [
     {
       "src": "/favicon.ico",

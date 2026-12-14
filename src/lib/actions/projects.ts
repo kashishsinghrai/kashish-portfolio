@@ -1,86 +1,108 @@
 "use server";
 
-import { prisma } from "@/lib/db";
-import { isAuthenticated } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { requireAuth } from "@/lib/session";
 
-/**
- * Validates authentication before performing any mutations.
- * Throws an error if the user is not authenticated.
- */
-async function requireAuth() {
-  const isAuth = await isAuthenticated();
-  if (!isAuth) {
-    throw new Error("Unauthorized access. Session invalid or expired.");
-  }
-}
+const safeUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .refine((u) => /^https?:\/\//i.test(u) || u.startsWith("/"), {
+    message: "URL must use http(s) or a relative path.",
+  })
+  .optional()
+  .or(z.literal(""));
+
+const projectSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  description: z.string().trim().min(1).max(5000),
+  tags: z.array(z.string().trim().min(1).max(40)).max(20),
+  demoUrl: safeUrlSchema,
+  sourceUrl: safeUrlSchema,
+  articleUrl: safeUrlSchema,
+  imageUrl: safeUrlSchema,
+  year: z.string().trim().min(4).max(20),
+  featured: z.boolean(),
+});
 
 export async function getProjects() {
-  // Can be called publicly (for the main site) or privately
   return prisma.project.findMany({
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 }
 
-export async function createProject(data: {
-  title: string;
-  description: string;
-  tags: string[];
-  demoUrl?: string;
-  sourceUrl?: string;
-  articleUrl?: string;
-  imageUrl?: string;
-  year: string;
-  featured: boolean;
-}) {
+export async function createProject(data: z.input<typeof projectSchema>) {
   await requireAuth();
-  
+  const parsed = projectSchema.parse(data);
+
   const project = await prisma.project.create({
     data: {
-      ...data,
-      demoUrl: data.demoUrl || null,
-      sourceUrl: data.sourceUrl || null,
-      articleUrl: data.articleUrl || null,
-      imageUrl: data.imageUrl || null,
-    }
+      title: parsed.title,
+      description: parsed.description,
+      tags: parsed.tags,
+      demoUrl: parsed.demoUrl || null,
+      sourceUrl: parsed.sourceUrl || null,
+      articleUrl: parsed.articleUrl || null,
+      imageUrl: parsed.imageUrl || null,
+      year: parsed.year,
+      featured: parsed.featured,
+    },
   });
-  
+
   revalidatePath("/");
+  revalidatePath("/projects");
   revalidatePath("/admin");
   return project;
 }
 
-export async function updateProject(id: string, data: Partial<{
-  title: string;
-  description: string;
-  tags: string[];
-  demoUrl: string | null;
-  sourceUrl: string | null;
-  articleUrl: string | null;
-  imageUrl: string | null;
-  year: string;
-  featured: boolean;
-}>) {
+export async function updateProject(
+  id: string,
+  data: Partial<z.input<typeof projectSchema>>,
+) {
   await requireAuth();
-  
+  const parsed = projectSchema.partial().parse(data);
+
   const project = await prisma.project.update({
-    where: { id },
-    data
+    where: { id: z.string().uuid().parse(id) },
+    data: {
+      ...(parsed.title !== undefined ? { title: parsed.title } : {}),
+      ...(parsed.description !== undefined
+        ? { description: parsed.description }
+        : {}),
+      ...(parsed.tags !== undefined ? { tags: parsed.tags } : {}),
+      ...(parsed.demoUrl !== undefined
+        ? { demoUrl: parsed.demoUrl || null }
+        : {}),
+      ...(parsed.sourceUrl !== undefined
+        ? { sourceUrl: parsed.sourceUrl || null }
+        : {}),
+      ...(parsed.articleUrl !== undefined
+        ? { articleUrl: parsed.articleUrl || null }
+        : {}),
+      ...(parsed.imageUrl !== undefined
+        ? { imageUrl: parsed.imageUrl || null }
+        : {}),
+      ...(parsed.year !== undefined ? { year: parsed.year } : {}),
+      ...(parsed.featured !== undefined ? { featured: parsed.featured } : {}),
+    },
   });
-  
+
   revalidatePath("/");
+  revalidatePath("/projects");
   revalidatePath("/admin");
   return project;
 }
 
 export async function deleteProject(id: string) {
   await requireAuth();
-  
   await prisma.project.delete({
-    where: { id }
+    where: { id: z.string().uuid().parse(id) },
   });
-  
+
   revalidatePath("/");
+  revalidatePath("/projects");
   revalidatePath("/admin");
   return { success: true };
 }

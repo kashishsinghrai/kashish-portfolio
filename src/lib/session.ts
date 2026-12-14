@@ -1,30 +1,52 @@
-"use server";
+import "server-only";
 import { cookies } from "next/headers";
-import { verifyJwt } from "@/lib/auth";
+import { verifySessionToken, type SessionTokenPayload } from "@/lib/auth";
+
+export const SESSION_COOKIE_NAME = "ks_admin_session";
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24;
 
 /**
- * Reads and cryptographically verifies the navojit_access_token cookie.
+ * Reads and verifies the admin session cookie on the server.
+ * Never exposed as a Server Action.
  */
-export async function getSessionToken() {
+export async function getVerifiedSession(): Promise<SessionTokenPayload | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get("navojit_access_token")?.value;
-  return token || null;
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  if (!token) return null;
+  return verifySessionToken(token);
 }
 
 /**
- * Returns true if the current session has a valid, non-expired JWT.
+ * Returns true if the request carries a valid, unexpired admin session.
  */
-export async function isAuthenticated() {
-  const token = await getSessionToken();
-  if (!token) return false;
-  const payload = verifyJwt(token);
-  return payload !== null;
+export async function isAuthenticated(): Promise<boolean> {
+  const session = await getVerifiedSession();
+  return session !== null;
 }
 
 /**
- * Clears the session cookie to securely log the user out.
+ * Throws if the current caller is not authenticated.
  */
-export async function logout() {
+export async function requireAuth(): Promise<SessionTokenPayload> {
+  const session = await getVerifiedSession();
+  if (!session) {
+    throw new Error("Unauthorized access. Please sign in again.");
+  }
+  return session;
+}
+
+export async function setSessionCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete("navojit_access_token");
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  });
+}
+
+export async function clearSessionCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(SESSION_COOKIE_NAME);
 }

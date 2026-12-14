@@ -28,14 +28,25 @@ export default function NotesManager() {
     try {
       const data = await getNotes();
       setNotes(data);
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error(err);
     }
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchNotes();
+    let active = true;
+    getNotes()
+      .then((data) => {
+        if (active) setNotes(data);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openDrawer = (note?: Note) => {
@@ -74,7 +85,7 @@ export default function NotesManager() {
       }
       closeDrawer();
       fetchNotes();
-    } catch (e) {
+    } catch {
       alert("Failed to save note.");
     }
     setIsSubmitting(false);
@@ -85,7 +96,7 @@ export default function NotesManager() {
     try {
       await deleteNote(id);
       fetchNotes();
-    } catch (e) {
+    } catch {
       alert("Failed to delete note");
     }
   };

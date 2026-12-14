@@ -12,7 +12,7 @@ datasource db {
 }
 
 // -----------------------------------------------------------------------------
-// AdminUser Model: Stores credentials for the Founder dashboard.
+// AdminUser Model: Stores credentials for the CMS dashboard.
 // Used by @navojit/auth to verify login sessions.
 // -----------------------------------------------------------------------------
 model AdminUser {
@@ -58,7 +58,7 @@ model BlogPost {
 }
 
 // -----------------------------------------------------------------------------
-// OpenSourcePackage Model: Specifically for navojit-auth ecosystem stats.
+// OpenSourcePackage Model: Legacy package stats model (scheduled for M2 retirement).
 // -----------------------------------------------------------------------------
 model OpenSourcePackage {
   id          String   @id @default(uuid())

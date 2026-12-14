@@ -46,10 +46,10 @@ export default function AboutManager() {
   const set = (key: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setFormData((prev) => ({ ...prev, [key]: e.target.value }));
 
-  const fetchProfile = async () => {
+  const loadProfile = async () => {
     setLoading(true);
     try {
-      const data = await getProfile() as Profile | null;
+      const data = (await getProfile()) as Profile | null;
       if (data) {
         setFormData({
           bio: data.bio || "",
@@ -65,13 +65,42 @@ export default function AboutManager() {
           lastUpdated: data.lastUpdated || "",
         });
       }
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error(err);
     }
     setLoading(false);
   };
 
-  useEffect(() => { fetchProfile(); }, []);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const data = (await getProfile()) as Profile | null;
+        if (active && data) {
+          setFormData({
+            bio: data.bio || "",
+            avatarUrl: data.avatarUrl || "",
+            resumeUrl: data.resumeUrl || "",
+            githubUrl: data.githubUrl || "",
+            linkedinUrl: data.linkedinUrl || "",
+            twitterUrl: data.twitterUrl || "",
+            currentFocus: data.currentFocus || "",
+            education: data.education || "",
+            techStack: data.techStack || "",
+            hardwareSetup: data.hardwareSetup || "",
+            lastUpdated: data.lastUpdated || "",
+          });
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,8 +122,8 @@ export default function AboutManager() {
       });
       setSuccessMsg("Profile synced successfully.");
       setTimeout(() => setSuccessMsg(""), 3000);
-      fetchProfile();
-    } catch (e) {
+      loadProfile();
+    } catch {
       alert("Failed to update profile.");
     }
     setIsSubmitting(false);
@@ -149,7 +178,7 @@ export default function AboutManager() {
             </div>
           </div>
           <div>
-            <label className={labelClass}>Current Focus / What I'm Working On</label>
+            <label className={labelClass}>Current Focus / What I&apos;m Working On</label>
             <textarea
               value={formData.currentFocus}
               onChange={set("currentFocus")}
@@ -164,7 +193,7 @@ export default function AboutManager() {
         <div className={sectionClass}>
           <p className={sectionTitle}>⚙️ Technical Stack & Gear</p>
           <div>
-            <label className={labelClass}>Software Ecosystem (one item per line)</label>
+            <label className={labelClass}>Technical Stack (one item per line)</label>
             <textarea
               value={formData.techStack}
               onChange={set("techStack")}

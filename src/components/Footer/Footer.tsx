@@ -1,30 +1,68 @@
-import React from "react";
+import Link from "next/link";
+import { Mail, FileText } from "lucide-react";
+import { GitHubIcon, LinkedInIcon } from "@/components/BrandIcons";
 
-// -----------------------------------------------------------------------------
-// FOOTER COMPONENT
-// Translated to Tailwind CSS for 100% compliance with the strict dark theme.
-// -----------------------------------------------------------------------------
-export default function Footer() {
+interface FooterProps {
+  footerText?: string;
+  githubUrl?: string;
+  linkedinUrl?: string;
+  contactEmail?: string;
+}
+
+export default function Footer({
+  footerText = "Kashish Singh — Backend-focused full-stack developer based in Ahmedabad, India.",
+  githubUrl = "https://github.com/kashishsinghrai",
+  linkedinUrl = "https://www.linkedin.com/in/kashishsinghrai",
+  contactEmail = "kashishsingh.tech@gmail.com",
+}: FooterProps) {
   return (
-    // Responsive footer container with glassmorphic top border
-    <footer className="mt-20 py-12 border-t border-white/10 text-center container mx-auto px-6 lg:px-12">
-      <div className="mb-8">
-        <h3 className="text-xl font-bold mb-2 text-white">Email signup</h3>
-        <p className="text-foreground/70 text-sm max-w-md mx-auto">
-          Weekly updates on backend systems and architecture. No spam.
-        </p>
-      </div>
+    <footer className="mt-20 border-t border-border bg-surface/50">
+      <div className="mx-auto flex max-w-[1120px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="space-y-1">
+          <p className="font-display text-sm font-semibold text-foreground">
+            Kashish Singh
+          </p>
+          <p className="text-sm text-muted">{footerText}</p>
+          <p className="text-xs text-muted">
+            &copy; {new Date().getFullYear()} Kashish Singh. MIT Licensed source.
+          </p>
+        </div>
 
-      {/* Responsive flex container for technology badges */}
-      <div className="flex flex-wrap justify-center gap-4 mb-8">
-        <div className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm flex items-center gap-2 hover:bg-white/10 transition-colors">⚡ Next.js</div>
-        <div className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm flex items-center gap-2 hover:bg-white/10 transition-colors">🐙 GitHub</div>
-        <div className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm flex items-center gap-2 hover:bg-white/10 transition-colors">🚀 Vercel</div>
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href={githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-xs font-medium text-muted transition-colors hover:bg-elevated hover:text-foreground"
+          >
+            <GitHubIcon className="h-4 w-4" />
+            <span>GitHub</span>
+          </a>
+          <a
+            href={linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-xs font-medium text-muted transition-colors hover:bg-elevated hover:text-foreground"
+          >
+            <LinkedInIcon className="h-4 w-4" />
+            <span>LinkedIn</span>
+          </a>
+          <a
+            href={`mailto:${contactEmail}`}
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-xs font-medium text-muted transition-colors hover:bg-elevated hover:text-foreground"
+          >
+            <Mail className="h-4 w-4" />
+            <span>Email</span>
+          </a>
+          <Link
+            href="/resume"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-xs font-medium text-muted transition-colors hover:bg-elevated hover:text-foreground"
+          >
+            <FileText className="h-4 w-4" />
+            <span>Resume</span>
+          </Link>
+        </div>
       </div>
-
-      <p className="text-foreground/50 text-xs tracking-wider uppercase font-semibold">
-        Made with ⚙️ by Kashish Singh &copy; {new Date().getFullYear()}
-      </p>
     </footer>
   );
 }

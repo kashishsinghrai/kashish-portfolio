@@ -1,48 +1,51 @@
 "use server";
 
-import { prisma } from "@/lib/db";
-import { isAuthenticated } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { requireAuth } from "@/lib/session";
 
-async function requireAuth() {
-  const isAuth = await isAuthenticated();
-  if (!isAuth) throw new Error("Unauthorized access");
-}
+const noteSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  content: z.string().trim().min(1),
+  category: z.string().trim().max(60).nullable().optional(),
+});
 
 export async function getNotes() {
   return prisma.note.findMany({
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: "desc" },
   });
 }
 
-export async function createNote(data: {
-  title: string;
-  content: string;
-  category?: string;
-}) {
+export async function createNote(data: z.input<typeof noteSchema>) {
   await requireAuth();
-  
+  const parsed = noteSchema.parse(data);
+
   const note = await prisma.note.create({
-    data
+    data: {
+      title: parsed.title,
+      content: parsed.content,
+      category: parsed.category ?? null,
+    },
   });
-  
+
   revalidatePath("/notes");
   revalidatePath("/admin");
   return note;
 }
 
-export async function updateNote(id: string, data: Partial<{
-  title: string;
-  content: string;
-  category: string | null;
-}>) {
+export async function updateNote(
+  id: string,
+  data: Partial<z.input<typeof noteSchema>>,
+) {
   await requireAuth();
-  
+  const parsed = noteSchema.partial().parse(data);
+
   const note = await prisma.note.update({
-    where: { id },
-    data
+    where: { id: z.string().uuid().parse(id) },
+    data: parsed,
   });
-  
+
   revalidatePath("/notes");
   revalidatePath("/admin");
   return note;
@@ -50,11 +53,10 @@ export async function updateNote(id: string, data: Partial<{
 
 export async function deleteNote(id: string) {
   await requireAuth();
-  
   await prisma.note.delete({
-    where: { id }
+    where: { id: z.string().uuid().parse(id) },
   });
-  
+
   revalidatePath("/notes");
   revalidatePath("/admin");
   return { success: true };

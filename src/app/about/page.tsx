@@ -1,133 +1,151 @@
 export const dynamic = "force-dynamic";
 
-import React from "react";
-
-import { Metadata } from "next";
-import { prisma } from "@/lib/db";
+import type { Metadata } from "next";
 import AvatarImage from "@/components/AvatarImage";
+import Footer from "@/components/Footer/Footer";
+import { TechPill } from "@/components/ui/TechPill";
+import { prisma } from "@/lib/db";
+import { hasDatabaseUrl } from "@/lib/env";
 
-// ✅ SEO: Page specific metadata
 export const metadata: Metadata = {
-  title: "About Kashish Singh | Software Developer & Founder of Navojit",
+  title: "About",
   description:
-    "Learn about Kashish Singh, a Software Developer and the founder of Navojit. Explore my professional journey, technical stack, and contributions to the digital ecosystem.",
-  openGraph: {
-    title: "About Kashish Singh | Founder of Navojit",
-    description: "Software Developer, Mentor, and Tech Innovator.",
-    images: ["/me.jpg"],
-  },
+    "About Kashish Singh — B.Tech CSE student at Rai University building backend systems, full-stack web apps, and mobile apps.",
+  alternates: { canonical: "/about" },
 };
 
-// Static Data for tech stack not modeled in DB
-const current = ["Scaling Navojit Auth Engine", "Pursuing B.Tech CSE at Rai University"];
-const software = [{ category: "Backend", name: "Next.js, Node.js, Fastify" }];
-const hardware = [{ name: "Workstation", detail: "Custom Built Windows Machine" }];
+const currentLearning = [
+  "Python backend development",
+  "SQL and relational database design",
+  "Data structures and algorithms",
+];
 
-// -----------------------------------------------------------------------------
-// ABOUT PAGE (Server Component)
-// -----------------------------------------------------------------------------
+const coreTools = [
+  "TypeScript",
+  "JavaScript",
+  "Next.js",
+  "Node.js",
+  "Express",
+  "PostgreSQL",
+  "MongoDB",
+  "Prisma",
+  "Flutter",
+  "Dart",
+];
+
 export default async function AboutPage() {
-  const profile = await prisma.profile.findFirst();
+  let profile = null;
+  if (hasDatabaseUrl()) {
+    try {
+      profile = await prisma.profile.findFirst();
+    } catch {
+      profile = null;
+    }
+  }
 
   return (
-    <div className="container mx-auto px-6 lg:px-12 py-24 max-w-5xl">
-      {/* ── Bio Section with Side Image ── */}
-      <div className="flex flex-col md:flex-row gap-12 items-start mb-20">
-        <div className="flex-1">
-          <h1 className="text-4xl md:text-5xl font-bold mb-8 flex items-center gap-3">
-            <span className="text-3xl bg-white/5 p-2 rounded-lg">💾</span> About Kashish Singh
-          </h1>
-          <div className="space-y-6 text-lg text-foreground/80 leading-relaxed font-sans whitespace-pre-wrap">
-            {profile?.bio ? profile.bio : "I am Kashish Singh, a software developer, architect, and the founder of Navojit Technologies. I specialize in building high-performance digital ecosystems.\n\nBridging the gap between mathematical logic and enterprise-grade software."}
+    <>
+      <div className="mx-auto max-w-[1120px] px-4 py-14 sm:px-6 md:py-20">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-[1fr_280px] md:items-start">
+          <div className="space-y-6">
+            <p className="font-mono text-xs font-medium uppercase tracking-wider text-accent">
+              About
+            </p>
+            <h1>Kashish Singh</h1>
+            <div className="prose-measure space-y-4 text-base leading-relaxed text-muted whitespace-pre-wrap">
+              {profile?.bio
+                ? profile.bio
+                : "I am Kashish Singh, a backend-focused full-stack developer based in Ahmedabad, Gujarat, India. I am pursuing a B.Tech in Computer Science and Engineering at Rai University (Jul 2024 – Jul 2028, currently 6th semester) and am open to backend and full-stack internships.\n\nI work across JavaScript, TypeScript, Node.js, Express, Next.js, PostgreSQL, MongoDB, Prisma, and Flutter, focusing on authentication, databases, and clean APIs."}
+            </div>
+          </div>
+
+          <div className="w-full max-w-[280px]">
+            <AvatarImage src={profile?.avatarUrl} />
           </div>
         </div>
-        <div className="w-full md:w-72 shrink-0">
-          <AvatarImage src={profile?.avatarUrl} />
+
+        <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <section className="surface-card space-y-4 p-6">
+            <h2 className="text-xl font-bold">Education &amp; Focus</h2>
+            <p className="text-sm font-semibold text-foreground">
+              B.Tech in Computer Science and Engineering — Rai University
+            </p>
+            <p className="font-mono text-xs text-muted">
+              Jul 2024 – Jul 2028 · 6th Semester · Ahmedabad, Gujarat, India
+            </p>
+            <div className="pt-2">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                Currently learning
+              </p>
+              <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
+                {currentLearning.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section id="navojit" className="surface-card space-y-4 p-6">
+            <h2 className="text-xl font-bold">Navojit Technologies</h2>
+            <p className="text-sm leading-relaxed text-muted">
+              Navojit Technologies is my Udyam-registered sole proprietorship
+              (started September 2025) providing web and mobile software
+              development services.
+            </p>
+            <div className="pt-2">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                Contact &amp; Links
+              </p>
+              <ul className="space-y-2 text-sm text-muted">
+                <li>
+                  Email:{" "}
+                  <a
+                    href="mailto:kashishsingh.tech@gmail.com"
+                    className="text-primary hover:underline"
+                  >
+                    kashishsingh.tech@gmail.com
+                  </a>
+                </li>
+                <li>
+                  GitHub:{" "}
+                  <a
+                    href={profile?.githubUrl || "https://github.com/kashishsinghrai"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    github.com/kashishsinghrai
+                  </a>
+                </li>
+                <li>
+                  LinkedIn:{" "}
+                  <a
+                    href={
+                      profile?.linkedinUrl ||
+                      "https://www.linkedin.com/in/kashishsinghrai"
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    linkedin.com/in/kashishsinghrai
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </section>
         </div>
-      </div>
 
-      {/* ── Contact & Professional Links ── */}
-      <div className="mb-16 glass-panel p-8">
-        <h2 className="text-2xl font-bold mb-6 text-white border-b border-white/10 pb-3">Contact & Professional Links</h2>
-        <ul className="space-y-4 text-foreground/80">
-          <li className="flex items-center gap-3">
-            <strong className="text-white w-24">Email:</strong>{" "}
-            <a href="mailto:kashishsingh124356@gmail.com" className="hover:text-accent-blue transition-colors">
-              kashishsingh124356@gmail.com
-            </a>
-          </li>
-          {profile?.resumeUrl && (
-            <li className="flex items-center gap-3">
-              <strong className="text-white w-24">Resume:</strong>{" "}
-              <a href={profile.resumeUrl} target="_blank" rel="noopener noreferrer" className="hover:text-accent-blue transition-colors">
-                View / Download my CV (PDF)
-              </a>
-            </li>
-          )}
-          {profile?.githubUrl && (
-            <li className="flex items-center gap-3">
-              <strong className="text-white w-24">GitHub:</strong>{" "}
-              <a href={profile.githubUrl} target="_blank" rel="noopener noreferrer" className="hover:text-accent-blue transition-colors">
-                @kashishsinghrai
-              </a>
-            </li>
-          )}
-          {profile?.linkedinUrl && (
-            <li className="flex items-center gap-3">
-              <strong className="text-white w-24">LinkedIn:</strong>{" "}
-              <a href={profile.linkedinUrl} target="_blank" rel="noopener noreferrer" className="hover:text-accent-blue transition-colors">
-                Connect with me
-              </a>
-            </li>
-          )}
-          {profile?.twitterUrl && (
-            <li className="flex items-center gap-3">
-              <strong className="text-white w-24">Twitter / X:</strong>{" "}
-              <a href={profile.twitterUrl} target="_blank" rel="noopener noreferrer" className="hover:text-accent-blue transition-colors">
-                Follow me
-              </a>
-            </li>
-          )}
-        </ul>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
-        {/* ── What I'm Doing Now ── */}
-        <div className="glass-panel p-8">
-          <h2 className="text-2xl font-bold mb-2 text-white">Current Focus</h2>
-          <p className="text-xs text-foreground/50 uppercase tracking-widest mb-6">
-            Last Updated: {new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-          </p>
-          <ul className="list-disc list-inside space-y-2 text-foreground/80">
-            {current.map((item, index) => (
-              <li key={`current-${index}`}>{item}</li>
+        <section className="mt-8 surface-card space-y-4 p-6">
+          <h2 className="text-xl font-bold">Core Stack</h2>
+          <div className="flex flex-wrap gap-2">
+            {coreTools.map((tool) => (
+              <TechPill key={tool}>{tool}</TechPill>
             ))}
-          </ul>
-        </div>
-
-        {/* ── Tools & Gear ── */}
-        <div className="glass-panel p-8">
-          <h2 className="text-2xl font-bold mb-6 text-white">Technical Stack & Gear</h2>
-
-          <h3 className="text-sm font-bold text-accent-blue uppercase tracking-widest mb-3">Software Ecosystem</h3>
-          <ul className="space-y-2 text-foreground/80 mb-6">
-            {software.map((item, index) => (
-              <li key={`software-${index}`}>
-                <strong className="text-white">{item.category}:</strong> {item.name}
-              </li>
-            ))}
-          </ul>
-
-          <h3 className="text-sm font-bold text-accent-orange uppercase tracking-widest mb-3">Hardware Setup</h3>
-          <ul className="space-y-2 text-foreground/80">
-            {hardware.map((item, index) => (
-              <li key={`hardware-${index}`}>
-                <strong className="text-white">{item.name}:</strong> {item.detail}
-              </li>
-            ))}
-          </ul>
-        </div>
+          </div>
+        </section>
       </div>
-    </div>
+      <Footer />
+    </>
   );
 }

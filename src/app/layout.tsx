@@ -1,64 +1,100 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar/Navbar";
-import CustomCursor from "@/components/CustomCursor";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { ToastProvider } from "@/components/ui/Toast";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
-const jsonLd = {
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
   name: "Kashish Singh",
   alternateName: "kashishsinghrai",
   url: "https://kashishsinghrai.vercel.app",
+  email: "mailto:kashishsingh.tech@gmail.com",
+  jobTitle: "Full-Stack Developer",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Ahmedabad",
+    addressRegion: "Gujarat",
+    addressCountry: "IN",
+  },
+  alumniOf: {
+    "@type": "CollegeOrUniversity",
+    name: "Rai University",
+  },
   sameAs: [
     "https://github.com/kashishsinghrai",
-    "https://linkedin.com/in/kashishsinghrai",
-    "https://navojit.com",
+    "https://www.linkedin.com/in/kashishsinghrai",
   ],
-  jobTitle: "Software Engineer & Founder",
-  worksFor: { "@type": "Organization", name: "Navojit" },
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://kashishsinghrai.vercel.app"),
-  title: { default: "Kashish Singh | Software Architect", template: "%s | Kashish Singh" },
-  description: "Founder of Navojit. Software Architect specializing in MERN stack, Next.js, and AI-driven systems.",
+  title: {
+    default: "Kashish Singh | Full-Stack Developer",
+    template: "%s | Kashish Singh",
+  },
+  description:
+    "B.Tech CSE student (2028) building web and mobile apps with Next.js, Node.js, Flutter and Python. Open to internships.",
   alternates: { canonical: "https://kashishsinghrai.vercel.app" },
   openGraph: {
-    title: "Kashish Singh | Software Architect",
-    description: "Building Navojit and enterprise-grade digital ecosystems.",
+    title: "Kashish Singh | Full-Stack Developer",
+    description:
+      "B.Tech CSE student (2028) building web and mobile apps with Next.js, Node.js, Flutter and Python. Open to internships.",
     url: "https://kashishsinghrai.vercel.app",
+    siteName: "Kashish Singh",
     type: "website",
-    images: [{ url: "/og-image.jpg", width: 1200, height: 630 }],
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en" className={inter.variable}>
-      <head>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="flex min-h-screen flex-col bg-background text-foreground antialiased selection:bg-primary/20 selection:text-foreground">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
-      </head>
-      <body className="bg-zinc-950 text-zinc-300 antialiased selection:bg-zinc-800 selection:text-white flex flex-col min-h-screen">
-        
-        <CustomCursor />
-
-        {/* Very soft, faint radial glow for depth */}
-        <div className="fixed inset-0 z-[-1] pointer-events-none flex justify-center overflow-hidden">
-          <div className="absolute top-[-10%] w-[80vw] h-[50vh] rounded-full bg-white opacity-[0.02] blur-[100px]"></div>
-        </div>
-
-        <Navbar />
-        
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
-          {children}
-        </main>
-
+        <ThemeProvider>
+          <ToastProvider>
+            <a href="#main-content" className="skip-link">
+              Skip to main content
+            </a>
+            <Navbar showBlog={false} />
+            <main id="main-content" className="flex-1 w-full">
+              {children}
+            </main>
+          </ToastProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
