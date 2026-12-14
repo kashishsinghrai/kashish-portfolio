@@ -26,3 +26,9 @@
 - **Route isolation & session architecture:** Placed authenticated CMS routes under `src/app/admin/(protected)/` with `<Suspense>` session gating while keeping `/admin/login` standalone, plus `src/proxy.ts` enforcing `X-Robots-Tag: noindex, nofollow` and early redirect for unauthenticated requests.
 - **Database-backed revocation & CSRF:** Bound cookie sessions to hashed server `Session` rows with 1-hour sliding rotation, optional AES-256-GCM encrypted TOTP 2FA (`otpauth` + `qrcode`), rate-limited login attempts with 5-failure account lockouts, and HMAC-signed `ks_csrf` tokens validated on Server Actions.
 - **Soft-delete recovery & audit logging:** Added 30-day soft-delete restore (`TrashSection`) and `AuditLog` persistence across Projects (full case-study + screenshots editor), Skills & Categories, Experience & Training, and draft-first Achievements.
+
+## M5 — Admin Posts, Messages, Media, Settings & Data Tools
+- **Posts & dynamic tags:** Added blog CRUD with automatic word-count reading time, `Tag` upserts, SEO fields, draft/published workflow, drag-reorder, and `/blog` + `/sitemap.xml` tag revalidation.
+- **Inbox & formula-safe CSV export:** Built `/admin/messages` with Unread/Inbox/Archived filters, read/archive state actions, `mailto:` replies, 30-day soft delete, and RFC 4180 CSV export (`escapeCsvCell` prefix-neutralizing `=`, `+`, `-`, `@`).
+- **Free-tier Media storage adapter:** Added authenticated `/api/admin/media` multipart uploads with MIME + magic-byte signature validation (JPEG/PNG/WebP/AVIF/PDF, 5 MB limit), required alt text, usage tracking against Settings/Projects/Posts before deletion, and `local` / `supabase` / `cloudinary` adapters.
+- **Settings & Data Tools:** Added singleton Settings editor (hero copy, availability chip, About bio, Resume PDF URL/filename, SEO, default theme, nav toggles) and Data Tools (JSON backup export/import, ground-truth re-seed preserving credentials, and local `snapshot.json` sync).

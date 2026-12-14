@@ -9,11 +9,7 @@ export async function GET(req: Request) {
   const filename = setting.resumeFilename || "Kashish_Singh_Resume.pdf";
   const disposition = `${download ? "attachment" : "inline"}; filename="${filename.replace(/["\r\n]/g, "")}"`;
 
-  // If admin configured an external storage URL, proxy or redirect safely.
-  if (
-    setting.resumeUrl &&
-    /^https?:\/\//i.test(setting.resumeUrl)
-  ) {
+  if (setting.resumeUrl && /^https?:\/\//i.test(setting.resumeUrl)) {
     try {
       const upstream = await fetch(setting.resumeUrl);
       if (upstream.ok) {
@@ -31,7 +27,33 @@ export async function GET(req: Request) {
     }
   }
 
-  const localPath = path.join(process.cwd(), "public", "Kashish_Singh_Resume.pdf");
+  if (setting.resumeUrl && setting.resumeUrl.startsWith("/uploads/")) {
+    try {
+      const uploadsDir = path.resolve(process.cwd(), "public", "uploads");
+      const candidate = path.resolve(
+        uploadsDir,
+        path.basename(setting.resumeUrl),
+      );
+      if (candidate.startsWith(uploadsDir)) {
+        const uploadedPdf = readFileSync(candidate);
+        return new Response(uploadedPdf, {
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": disposition,
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+    } catch {
+      // Fall through to bundled default PDF
+    }
+  }
+
+  const localPath = path.join(
+    process.cwd(),
+    "public",
+    "Kashish_Singh_Resume.pdf",
+  );
   const buffer = readFileSync(localPath);
   return new Response(buffer, {
     headers: {

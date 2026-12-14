@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { DataToolsSection } from "@/components/admin/DataToolsSection";
 
 interface SecurityStatus {
   email: string;
@@ -409,6 +410,8 @@ export function SecurityManager({
           Sign out everywhere
         </Button>
       </section>
+
+      <DataToolsSection dbAvailable={initialStatus.dbAvailable} />
 
       <ConfirmDialog
         open={signOutAllOpen}

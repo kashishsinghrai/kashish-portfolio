@@ -6,6 +6,7 @@ import "./globals.css";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ToastProvider } from "@/components/ui/Toast";
+import { getPublicSetting } from "@/lib/content";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -27,60 +28,60 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const personJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  name: "Kashish Singh",
-  alternateName: "kashishsinghrai",
-  url: "https://kashishsinghrai.vercel.app",
-  email: "mailto:kashishsingh.tech@gmail.com",
-  jobTitle: "Full-Stack Developer",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Ahmedabad",
-    addressRegion: "Gujarat",
-    addressCountry: "IN",
-  },
-  alumniOf: {
-    "@type": "CollegeOrUniversity",
-    name: "Rai University",
-  },
-  sameAs: [
-    "https://github.com/kashishsinghrai",
-    "https://www.linkedin.com/in/kashishsinghrai",
-  ],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const setting = await getPublicSetting();
+  const baseUrl = setting.siteUrl || "https://kashishsinghrai.vercel.app";
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://kashishsinghrai.vercel.app"),
-  title: {
-    default: "Kashish Singh | Full-Stack Developer",
-    template: "%s | Kashish Singh",
-  },
-  description:
-    "B.Tech CSE student (2028) building web and mobile apps with Next.js, Node.js, Flutter and Python. Open to internships.",
-  alternates: { canonical: "https://kashishsinghrai.vercel.app" },
-  openGraph: {
-    title: "Kashish Singh | Full-Stack Developer",
-    description:
-      "B.Tech CSE student (2028) building web and mobile apps with Next.js, Node.js, Flutter and Python. Open to internships.",
-    url: "https://kashishsinghrai.vercel.app",
-    siteName: "Kashish Singh",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Kashish Singh | Full-Stack Developer",
-    description:
-      "B.Tech CSE student (2028) building web and mobile apps with Next.js, Node.js, Flutter and Python. Open to internships.",
-  },
-};
+  return {
+    metadataBase: new URL(baseUrl),
+    title: {
+      default: setting.siteTitle,
+      template: "%s | Kashish Singh",
+    },
+    description: setting.siteDescription,
+    alternates: { canonical: baseUrl },
+    openGraph: {
+      title: setting.siteTitle,
+      description: setting.siteDescription,
+      url: baseUrl,
+      siteName: "Kashish Singh",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: setting.siteTitle,
+      description: setting.siteDescription,
+    },
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const setting = await getPublicSetting();
+  const personJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: "Kashish Singh",
+    alternateName: "kashishsinghrai",
+    url: setting.siteUrl,
+    email: `mailto:${setting.contactEmail}`,
+    jobTitle: "Full-Stack Developer",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Ahmedabad",
+      addressRegion: "Gujarat",
+      addressCountry: "IN",
+    },
+    alumniOf: {
+      "@type": "CollegeOrUniversity",
+      name: "Rai University",
+    },
+    sameAs: [setting.githubUrl, setting.linkedinUrl].filter(Boolean),
+  };
+
   return (
     <html
       lang="en"
@@ -92,7 +93,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
-        <ThemeProvider>
+        <ThemeProvider defaultTheme={setting.defaultTheme}>
           <ToastProvider>
             <a href="#main-content" className="skip-link">
               Skip to main content

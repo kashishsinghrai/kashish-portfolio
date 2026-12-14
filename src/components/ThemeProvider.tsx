@@ -4,11 +4,20 @@ import * as React from "react";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { MotionConfig } from "framer-motion";
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+export function ThemeProvider({
+  children,
+  defaultTheme = "dark",
+}: {
+  children: React.ReactNode;
+  defaultTheme?: string;
+}) {
+  const safeDefault =
+    defaultTheme === "light" || defaultTheme === "system" ? defaultTheme : "dark";
+
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="dark"
+      defaultTheme={safeDefault}
       enableSystem
       disableTransitionOnChange
     >
