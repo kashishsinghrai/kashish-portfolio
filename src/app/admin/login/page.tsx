@@ -14,10 +14,17 @@ function sanitizeNextPath(raw: string | null): string {
   return raw;
 }
 
+const emptySubscribe = () => () => {};
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = sanitizeNextPath(searchParams.get("next"));
+  const hydrated = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -73,7 +80,7 @@ function LoginForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+    <form method="post" onSubmit={handleSubmit} className="mt-8 space-y-5">
       <div>
         <label
           htmlFor="admin-email"
@@ -176,7 +183,11 @@ function LoginForm() {
         </div>
       )}
 
-      <Button type="submit" disabled={submitting} className="w-full">
+      <Button
+        type="submit"
+        disabled={!hydrated || submitting}
+        className="w-full"
+      >
         {submitting
           ? "Signing in..."
           : totpRequired

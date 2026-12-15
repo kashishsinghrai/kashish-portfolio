@@ -60,11 +60,17 @@ describe("env validation", () => {
 
   it("parses DEV_ALLOWED_ORIGINS only in development mode", () => {
     expect(
-      parseAllowedDevOrigins("172.17.32.1, 192.168.1.50 , 172.17.32.1", "development"),
-    ).toEqual(["172.17.32.1", "192.168.1.50"]);
+      parseAllowedDevOrigins(
+        "http://172.17.32.1:3000, 192.168.1.50 , 172.17.32.1",
+        "development",
+        ["127.0.0.1"],
+      ),
+    ).toEqual(["127.0.0.1", "172.17.32.1", "192.168.1.50"]);
     expect(
-      parseAllowedDevOrigins("172.17.32.1", "production"),
+      parseAllowedDevOrigins("172.17.32.1", "production", ["127.0.0.1"]),
     ).toEqual([]);
-    expect(parseAllowedDevOrigins("172.17.32.1", "test")).toEqual([]);
+    expect(
+      parseAllowedDevOrigins("172.17.32.1", "test", ["127.0.0.1"]),
+    ).toEqual([]);
   });
 });

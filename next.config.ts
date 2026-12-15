@@ -1,10 +1,27 @@
+import os from "node:os";
 import type { NextConfig } from "next";
 import { parseAllowedDevOrigins } from "./src/lib/dev-origins";
 
 const isDev = process.env.NODE_ENV === "development";
+
+function getLocalDevHostnames(): string[] {
+  if (!isDev) return [];
+  const hosts = ["127.0.0.1"];
+  const interfaces = os.networkInterfaces();
+  for (const entries of Object.values(interfaces)) {
+    for (const info of entries ?? []) {
+      if (info.family === "IPv4" && info.address) {
+        hosts.push(info.address);
+      }
+    }
+  }
+  return hosts;
+}
+
 const allowedDevOrigins = parseAllowedDevOrigins(
   process.env.DEV_ALLOWED_ORIGINS,
   process.env.NODE_ENV,
+  getLocalDevHostnames(),
 );
 
 const cspHeader = [
@@ -13,7 +30,7 @@ const cspHeader = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https:",
+  `connect-src 'self' https:${isDev ? " ws: wss:" : ""}`,
   "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

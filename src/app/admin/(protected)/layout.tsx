@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getVerifiedSession } from "@/lib/session";
 import { AdminShell } from "@/components/admin/AdminShell";
 
+export const instant = false;
+
 async function ProtectedGate({ children }: { children: React.ReactNode }) {
   const session = await getVerifiedSession();
   if (!session) {

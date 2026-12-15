@@ -89,7 +89,7 @@ export function AccentPicker() {
           aria-hidden="true"
           className="h-3 w-3 rounded-full border border-border"
           style={{
-            background: `linear-gradient(135deg, ${currentPreset[mode].primary}, ${currentPreset[mode].accent})`,
+            background: "linear-gradient(135deg, var(--primary), var(--accent))",
           }}
         />
         <Palette className="h-4 w-4 sm:hidden" />
