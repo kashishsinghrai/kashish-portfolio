@@ -1,10 +1,15 @@
 import Navbar from "@/components/Navbar/Navbar";
-import { getPublicPosts, getPublicSetting } from "@/lib/content";
+import {
+  getPublicAchievements,
+  getPublicPosts,
+  getPublicSetting,
+} from "@/lib/content";
 
 export async function SiteNavbar() {
-  const [setting, posts] = await Promise.all([
+  const [setting, posts, achievements] = await Promise.all([
     getPublicSetting(),
     getPublicPosts(),
+    getPublicAchievements(),
   ]);
 
   return (
@@ -14,6 +19,7 @@ export async function SiteNavbar() {
       showAbout={setting.showAboutNav}
       showResume={setting.showResumeNav}
       showContact={setting.showContactNav}
+      hasAchievements={achievements.length > 0}
       contactEmail={setting.contactEmail}
     />
   );

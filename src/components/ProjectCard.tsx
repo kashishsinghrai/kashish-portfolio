@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Globe } from "lucide-react";
 import { GitHubIcon } from "@/components/BrandIcons";
 import { TechPill } from "@/components/ui/TechPill";
 import { Badge } from "@/components/ui/Badge";
@@ -17,6 +17,20 @@ export interface ProjectCardData {
   featured?: boolean;
 }
 
+function getPreviewHostLabel(project: ProjectCardData): string {
+  if (project.liveUrl) {
+    try {
+      return new URL(project.liveUrl).host;
+    } catch {
+      return project.liveUrl;
+    }
+  }
+  if (project.githubUrl) {
+    return project.githubUrl.replace(/^https?:\/\/(www\.)?/, "");
+  }
+  return project.slug ? `/projects/${project.slug}` : "/projects";
+}
+
 export function ProjectCard({
   project,
   headingLevel = "h3",
@@ -26,28 +40,66 @@ export function ProjectCard({
 }) {
   const Heading = headingLevel;
   const detailHref = project.slug ? `/projects/${project.slug}` : "/projects";
+  const hostLabel = getPreviewHostLabel(project);
 
   return (
-    <article className="surface-card flex h-full flex-col justify-between overflow-hidden p-5 sm:p-6">
+    <article className="surface-card project-card group flex h-full flex-col justify-between overflow-hidden p-5 sm:p-6">
       <div className="space-y-4">
-        {project.coverImage && (
-          <div className="overflow-hidden rounded-xl border border-border bg-elevated">
-            <div className="flex items-center gap-1.5 border-b border-border bg-surface px-3 py-2">
+        <Link
+          href={detailHref}
+          aria-label={`Preview ${project.title}`}
+          className="block overflow-hidden rounded-xl border border-border bg-elevated transition-colors group-hover:border-primary/35"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
+            <div className="flex items-center gap-1.5" aria-hidden="true">
               <span className="h-2 w-2 rounded-full bg-border" />
               <span className="h-2 w-2 rounded-full bg-border" />
               <span className="h-2 w-2 rounded-full bg-border" />
             </div>
-            <div className="relative aspect-[16/9] w-full">
+            <span
+              aria-hidden="true"
+              className="truncate font-mono text-[10px] text-muted"
+            >
+              {hostLabel}
+            </span>
+          </div>
+
+          {project.coverImage ? (
+            <div className="relative aspect-[16/9] w-full overflow-hidden">
               <Image
                 src={project.coverImage}
                 alt={`${project.title} preview`}
                 fill
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 360px"
-                className="object-cover"
+                className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
             </div>
-          </div>
-        )}
+          ) : (
+            <div
+              aria-hidden="true"
+              className="hero-backdrop flex aspect-[16/9] w-full flex-col justify-between p-4 transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface/90 px-2 py-0.5 font-mono text-[10px] text-muted">
+                  <Globe className="h-3 w-3 text-accent" />
+                  <span>{project.slug || "case-study"}</span>
+                </span>
+                <span className="h-2 w-12 rounded-full bg-primary/25" />
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-border/80 bg-surface/75 p-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-accent" />
+                  <span className="h-2 w-24 rounded-full bg-foreground/20" />
+                </div>
+                <div className="space-y-1.5">
+                  <span className="block h-1.5 w-full rounded-full bg-border" />
+                  <span className="block h-1.5 w-3/4 rounded-full bg-border" />
+                </div>
+              </div>
+            </div>
+          )}
+        </Link>
 
         <div className="flex items-center justify-between gap-2">
           {project.year ? (

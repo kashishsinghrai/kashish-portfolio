@@ -1,13 +1,21 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
+import { AccentPicker } from "@/components/AccentPicker";
+import { ScrollSpyNav } from "@/components/Navbar/ScrollSpyNav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+
+const LazyMobileDrawer = dynamic(
+  () =>
+    import("@/components/Navbar/MobileDrawer").then((mod) => mod.MobileDrawer),
+  { ssr: false },
+);
 
 interface NavbarProps {
   showBlog?: boolean;
@@ -15,6 +23,7 @@ interface NavbarProps {
   showAbout?: boolean;
   showResume?: boolean;
   showContact?: boolean;
+  hasAchievements?: boolean;
   contactEmail?: string;
 }
 
@@ -24,9 +33,11 @@ export default function Navbar({
   showAbout = true,
   showResume = true,
   showContact = true,
+  hasAchievements = false,
   contactEmail = "kashishsingh.tech@gmail.com",
 }: NavbarProps) {
   const pathname = usePathname();
+  const [drawerLoaded, setDrawerLoaded] = React.useState(false);
   const [open, setOpen] = React.useState(false);
 
   if (pathname?.startsWith("/admin")) {
@@ -77,92 +88,38 @@ export default function Navbar({
         </nav>
 
         <div className="flex items-center gap-2">
+          <AccentPicker />
           <ThemeToggle />
           <Button asChild size="sm" className="hidden md:inline-flex">
             <a href={`mailto:${contactEmail}`}>Email me</a>
           </Button>
 
-          <Dialog.Root open={open} onOpenChange={setOpen}>
-            <Dialog.Trigger asChild>
-              <button
-                type="button"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-foreground md:hidden cursor-pointer"
-                aria-label="Open navigation menu"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-            </Dialog.Trigger>
-            <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs" />
-              <Dialog.Content
-                aria-describedby={undefined}
-                className="fixed inset-y-0 right-0 z-50 flex w-72 max-w-[85vw] flex-col border-l border-border bg-surface p-6 shadow-2xl"
-              >
-                <div className="flex items-center justify-between border-b border-border pb-4">
-                  <Dialog.Title className="font-display text-base font-bold text-foreground">
-                    Navigation
-                  </Dialog.Title>
-                  <Dialog.Close asChild>
-                    <button
-                      type="button"
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-elevated hover:text-foreground cursor-pointer"
-                      aria-label="Close navigation menu"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </Dialog.Close>
-                </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDrawerLoaded(true);
+              setOpen(true);
+            }}
+            aria-expanded={open}
+            aria-label="Open navigation menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-foreground md:hidden cursor-pointer"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
 
-                <nav aria-label="Mobile" className="mt-6 flex flex-col gap-2">
-                  <Link
-                    href="/"
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      "rounded-xl px-4 py-3 text-sm font-medium transition-colors",
-                      pathname === "/"
-                        ? "bg-elevated text-foreground"
-                        : "text-muted hover:bg-elevated hover:text-foreground",
-                    )}
-                  >
-                    Home
-                  </Link>
-                  {navItems.map((item) => {
-                    const active =
-                      pathname === item.href ||
-                      pathname?.startsWith(`${item.href}/`);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setOpen(false)}
-                        className={cn(
-                          "rounded-xl px-4 py-3 text-sm font-medium transition-colors",
-                          active
-                            ? "bg-elevated text-foreground"
-                            : "text-muted hover:bg-elevated hover:text-foreground",
-                        )}
-                      >
-                        {item.name}
-                      </Link>
-                    );
-                  })}
-                </nav>
-
-                <div className="mt-auto border-t border-border pt-4">
-                  <Button asChild className="w-full">
-                    <a
-                      href={`mailto:${contactEmail}`}
-                      onClick={() => setOpen(false)}
-                    >
-                      {contactEmail}
-                    </a>
-                  </Button>
-                </div>
-              </Dialog.Content>
-            </Dialog.Portal>
-          </Dialog.Root>
+          {drawerLoaded && (
+            <LazyMobileDrawer
+              open={open}
+              onOpenChange={setOpen}
+              pathname={pathname}
+              navItems={navItems}
+              hasAchievements={hasAchievements}
+              contactEmail={contactEmail}
+            />
+          )}
         </div>
       </div>
+      {pathname === "/" && <ScrollSpyNav hasAchievements={hasAchievements} />}
     </header>
   );
 }

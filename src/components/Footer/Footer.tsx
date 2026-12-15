@@ -23,10 +23,19 @@ export default async function Footer({
   return (
     <footer className="mt-20 border-t border-border bg-surface/50">
       <div className="mx-auto flex max-w-[1120px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="space-y-1">
-          <p className="font-display text-sm font-semibold text-foreground">
-            Kashish Singh
-          </p>
+        <div className="space-y-2">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2.5 font-display text-sm font-bold tracking-tight text-foreground transition-opacity hover:opacity-85"
+          >
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-accent font-mono text-[11px] font-bold text-primary-foreground">
+              KS
+            </span>
+            <span>Kashish Singh</span>
+            <span className="hidden font-mono text-[11px] font-normal text-muted sm:inline">
+              / kashishsinghrai
+            </span>
+          </Link>
           <p className="text-sm text-muted">{footerText}</p>
           <p className="text-xs text-muted">
             &copy; {year} Kashish Singh. MIT Licensed source.

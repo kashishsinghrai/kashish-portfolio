@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Download, FileText, Mail } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "@/components/BrandIcons";
+import { RotatingRole } from "@/components/Hero/RotatingRole";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 
@@ -44,6 +45,8 @@ export default function Hero({
           <h1 className="font-display font-bold tracking-tight text-foreground">
             {heading}
           </h1>
+
+          <RotatingRole />
 
           <p className="prose-measure text-base leading-relaxed text-muted sm:text-lg">
             {subheading}
