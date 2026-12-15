@@ -6,6 +6,7 @@ import "./globals.css";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ToastProvider } from "@/components/ui/Toast";
+import { buildAccentInitScript } from "@/lib/accent-presets";
 import { getPublicSetting } from "@/lib/content";
 
 const inter = Inter({
@@ -89,6 +90,11 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: buildAccentInitScript() }}
+        />
+      </head>
       <body className="flex min-h-screen flex-col bg-background text-foreground antialiased selection:bg-primary/20 selection:text-foreground">
         <script
           type="application/ld+json"
