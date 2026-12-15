@@ -63,7 +63,7 @@ function createFakeDb(
   };
 }
 
-describe("B7 admin password reset CLI helpers", () => {
+describe("Admin password reset CLI helpers", () => {
   const originalDbUrl = process.env.DATABASE_URL;
   const tempDirs: string[] = [];
 

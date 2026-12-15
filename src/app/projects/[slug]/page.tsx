@@ -161,7 +161,7 @@ async function ProjectCaseStudyBody({
               <span className="h-2.5 w-2.5 rounded-full bg-border" />
               <span className="h-2.5 w-2.5 rounded-full bg-border" />
             </div>
-            <div className="relative aspect-[16/9] w-full">
+            <div className="relative aspect-video w-full">
               <Image
                 src={project.coverImage}
                 alt={`${project.title} screenshot`}

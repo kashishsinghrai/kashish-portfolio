@@ -102,7 +102,7 @@ export function ScrollSpyNav({
       <nav
         aria-label="Home sections"
         data-testid="scrollspy-nav"
-        className="mx-auto flex h-10 max-w-[1120px] items-center gap-1 overflow-x-auto px-4 sm:px-6"
+        className="mx-auto flex h-10 max-w-280 items-center gap-1 overflow-x-auto px-4 sm:px-6"
       >
         <span className="mr-2 font-mono text-[11px] uppercase tracking-wider text-muted">
           Sections

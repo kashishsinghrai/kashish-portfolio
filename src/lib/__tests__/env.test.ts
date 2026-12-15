@@ -31,7 +31,7 @@ describe("env validation", () => {
     expect(getAuthSecret()).toBe(valid);
   });
 
-  it("does not validate seed-only ADMIN_PASSWORD or ADMIN_EMAIL at runtime (B1)", () => {
+  it("does not validate seed-only ADMIN_PASSWORD or ADMIN_EMAIL at runtime", () => {
     process.env.AUTH_SECRET = "b".repeat(32);
     process.env.ADMIN_PASSWORD = "7chars!";
     process.env.ADMIN_EMAIL = "not-an-email";
@@ -41,7 +41,7 @@ describe("env validation", () => {
     expect(parsed.CONTACT_TO_EMAIL).toBe("kashishsingh.tech@gmail.com");
   });
 
-  it("enforces >= 14 character ADMIN_PASSWORD in seed env helper (B1)", () => {
+  it("enforces >= 14 character ADMIN_PASSWORD in seed env helper", () => {
     expect(() =>
       parseSeedEnv({
         DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/db",
@@ -58,7 +58,7 @@ describe("env validation", () => {
     expect(ok.ADMIN_EMAIL).toBe("kashishsingh.tech@gmail.com");
   });
 
-  it("parses DEV_ALLOWED_ORIGINS only in development mode (B6)", () => {
+  it("parses DEV_ALLOWED_ORIGINS only in development mode", () => {
     expect(
       parseAllowedDevOrigins("172.17.32.1, 192.168.1.50 , 172.17.32.1", "development"),
     ).toEqual(["172.17.32.1", "192.168.1.50"]);

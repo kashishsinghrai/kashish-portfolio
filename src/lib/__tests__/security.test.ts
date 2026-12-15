@@ -15,7 +15,7 @@ import { toSlug } from "@/lib/slugify";
 import { getRemainingTrashDays, TRASH_RETENTION_DAYS } from "@/lib/trash";
 import { safeUrlSchema } from "@/lib/validation";
 
-describe("M4 security & CMS helpers", () => {
+describe("Security & CMS helpers", () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {

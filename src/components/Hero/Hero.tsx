@@ -30,7 +30,7 @@ export default function Hero({
 }: HeroProps) {
   return (
     <section className="hero-backdrop relative overflow-hidden border-b border-border">
-      <div className="mx-auto max-w-[1120px] px-4 py-16 sm:px-6 md:py-24">
+      <div className="mx-auto max-w-280 px-4 py-16 sm:px-6 md:py-24">
         <div className="max-w-3xl space-y-6">
           {openToInternships && (
             <Badge variant="accent" className="px-3.5 py-1.5 text-xs">

@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 const HAS_LIVE_DB = process.env.PLAYWRIGHT_WITH_DB === "1";
 
 test.describe("Portfolio critical user flows", () => {
-  test("1. Public pages render cleanly across desktop and 390px mobile with zero console errors or TODO copy (B2, B5, B8)", async ({
+  test("1. Public pages render cleanly across desktop and 390px mobile with zero console errors or placeholder text", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -40,14 +40,14 @@ test.describe("Portfolio critical user flows", () => {
       expect(hasHorizontalOverflow).toBe(false);
     }
 
-    // B2: ContactForm renders interactively inside home page without instant validation errors
+    // ContactForm renders interactively inside home page without instant validation errors
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator('form input[name="name"]')).toBeVisible();
     await expect(page.locator('form input[name="email"]')).toBeVisible();
     await expect(page.locator('form textarea[name="message"]')).toBeVisible();
 
-    // B5: Projects with incomplete TODO placeholders remain hidden from public routes
+    // Projects with incomplete TODO placeholders remain hidden from public routes
     await page.goto("/projects", { waitUntil: "domcontentloaded" });
     const projectsListText = await page.evaluate(() => document.body.innerText);
     for (const draftTitle of ["GradLink", "Service Connect", "CareerPath AI"]) {
@@ -63,7 +63,7 @@ test.describe("Portfolio critical user flows", () => {
       expect(draftBodyText).not.toMatch(/\bTODO\b/i);
     }
 
-    // B8: /resume shows coming soon unless admin uploaded a real PDF
+    // /resume shows coming soon unless admin uploaded a real PDF
     await page.goto("/resume", { waitUntil: "domcontentloaded" });
     const hasComingSoon = await page
       .getByRole("heading", { name: /Resume coming soon/i })
@@ -144,7 +144,7 @@ test.describe("Portfolio critical user flows", () => {
     ).toHaveAttribute("data-active", "true");
   });
 
-  test("1b. Theme toggle switches html class, background color, and persists after reload (B3)", async ({
+  test("1b. Theme toggle switches html class, background color, and persists after reload", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -177,7 +177,7 @@ test.describe("Portfolio critical user flows", () => {
     expect(afterReload.bgColor).toBe(afterClick.bgColor);
   });
 
-  test("1c. Featured Projects, Skills, and Navojit sections remain visible without scroll or JavaScript (B4)", async ({
+  test("1c. Featured Projects, Skills, and Navojit sections remain visible without scroll or JavaScript", async ({
     browser,
     page,
   }) => {

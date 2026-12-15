@@ -65,7 +65,7 @@ export function ProjectCard({
           </div>
 
           {project.coverImage ? (
-            <div className="relative aspect-[16/9] w-full overflow-hidden">
+            <div className="relative aspect-video w-full overflow-hidden">
               <Image
                 src={project.coverImage}
                 alt={`${project.title} preview`}
@@ -77,7 +77,7 @@ export function ProjectCard({
           ) : (
             <div
               aria-hidden="true"
-              className="hero-backdrop flex aspect-[16/9] w-full flex-col justify-between p-4 transition-colors"
+              className="hero-backdrop flex aspect-video w-full flex-col justify-between p-4 transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface/90 px-2 py-0.5 font-mono text-[10px] text-muted">

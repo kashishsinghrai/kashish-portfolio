@@ -24,7 +24,7 @@ export default async function AboutPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-[1120px] px-4 py-14 sm:px-6 md:py-20">
+      <div className="mx-auto max-w-280 px-4 py-14 sm:px-6 md:py-20">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-[1fr_280px] md:items-start">
           <div className="space-y-6">
             <p className="font-mono text-xs font-medium uppercase tracking-wider text-accent">

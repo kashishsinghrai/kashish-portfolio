@@ -16,8 +16,6 @@ const DISALLOWED_PATTERNS: Array<{ label: string; regex: RegExp }> = [
 
 const IGNORE_FILES = new Set([
   path.normalize("src/lib/__tests__/ground-truth.test.ts"),
-  path.normalize("docs/AUDIT.md"),
-  path.normalize("docs/DECISIONS.md"),
   path.normalize("content/snapshot.json"),
 ]);
 

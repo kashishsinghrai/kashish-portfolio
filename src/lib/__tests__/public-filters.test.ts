@@ -15,8 +15,8 @@ import {
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 
-describe("B5 & B8 placeholder filtering and resume safeguards", () => {
-  it("treats projects containing TODO in title/summary/longDescription as hidden (B5)", () => {
+describe("Placeholder filtering, resume safeguards, and CSS-first visibility", () => {
+  it("treats projects containing TODO in title/summary/longDescription as hidden", () => {
     const draftProject = GROUND_TRUTH_PROJECTS.find((p) => p.slug === "gradlink");
     expect(draftProject).toBeDefined();
 
@@ -25,7 +25,7 @@ describe("B5 & B8 placeholder filtering and resume safeguards", () => {
     expect(sanitizeProjectForPublic(forcedPublished)).toBeNull();
   });
 
-  it("strips optional case-study fields containing TODO while preserving clean published projects (B5)", () => {
+  it("strips optional case-study fields containing TODO while preserving clean published projects", () => {
     const clean = GROUND_TRUTH_PROJECTS.find(
       (p) => p.slug === "developer-portfolio-cms",
     )!;
@@ -40,7 +40,7 @@ describe("B5 & B8 placeholder filtering and resume safeguards", () => {
     expect(sanitized?.results).toBe("Measured 98% Lighthouse locally.");
   });
 
-  it("has zero TODO markers across published items in seed defaults and committed snapshot (B5)", () => {
+  it("has zero TODO markers across published items in seed defaults and committed snapshot", () => {
     const checkSnapshot = (snap: ReturnType<typeof buildDefaultSnapshot>) => {
       for (const p of snap.projects) {
         if (p.status !== "PUBLISHED") continue;
@@ -72,7 +72,7 @@ describe("B5 & B8 placeholder filtering and resume safeguards", () => {
     checkSnapshot(committed);
   });
 
-  it("rejects empty or legacy placeholder resume URLs and accepts uploaded PDFs (B8)", () => {
+  it("rejects empty or legacy placeholder resume URLs and accepts uploaded PDFs", () => {
     expect(isValidUploadedResumeUrl("")).toBe(false);
     expect(isValidUploadedResumeUrl(null)).toBe(false);
     expect(isValidUploadedResumeUrl(undefined)).toBe(false);
@@ -90,7 +90,7 @@ describe("B5 & B8 placeholder filtering and resume safeguards", () => {
     ).toBe(true);
   });
 
-  it("keeps FadeIn reveal visible at opacity 1 by default (B4)", () => {
+  it("keeps FadeIn reveal visible at opacity 1 by default", () => {
     const fadeInSource = readFileSync(
       path.join(ROOT, "src", "components", "FadeIn.tsx"),
       "utf-8",

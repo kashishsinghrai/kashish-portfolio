@@ -58,7 +58,7 @@ export default async function HomePage() {
       <section
         id="featured-projects"
         aria-labelledby="featured-projects-heading"
-        className="mx-auto max-w-[1120px] scroll-mt-28 px-4 py-16 sm:px-6"
+        className="mx-auto max-w-280 scroll-mt-28 px-4 py-16 sm:px-6"
       >
         <SectionHeader
           id="featured-projects-heading"
@@ -106,7 +106,7 @@ export default async function HomePage() {
       <section
         id="skills"
         aria-labelledby="skills-heading"
-        className="mx-auto max-w-[1120px] scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
+        className="mx-auto max-w-280 scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
       >
         <SectionHeader
           id="skills-heading"
@@ -122,7 +122,7 @@ export default async function HomePage() {
       <section
         id="experience"
         aria-labelledby="experience-heading"
-        className="mx-auto max-w-[1120px] scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
+        className="mx-auto max-w-280 scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
       >
         <SectionHeader
           id="experience-heading"
@@ -152,7 +152,7 @@ export default async function HomePage() {
       <section
         id="navojit"
         aria-labelledby="navojit-card-heading"
-        className="mx-auto max-w-[1120px] scroll-mt-28 border-t border-border px-4 py-12 sm:px-6"
+        className="mx-auto max-w-280 scroll-mt-28 border-t border-border px-4 py-12 sm:px-6"
       >
         <FadeIn>
           <div className="surface-card flex flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
@@ -185,7 +185,7 @@ export default async function HomePage() {
       {latestPosts.length > 0 && (
         <section
           aria-labelledby="latest-writing-heading"
-          className="mx-auto max-w-[1120px] border-t border-border px-4 py-16 sm:px-6"
+          className="mx-auto max-w-280 border-t border-border px-4 py-16 sm:px-6"
         >
           <SectionHeader
             id="latest-writing-heading"
@@ -238,7 +238,7 @@ export default async function HomePage() {
       <section
         id="contact"
         aria-labelledby="contact-cta-heading"
-        className="mx-auto max-w-[1120px] scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
+        className="mx-auto max-w-280 scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
       >
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.3fr]">
           <div className="space-y-4">

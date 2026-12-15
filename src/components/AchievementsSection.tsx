@@ -14,7 +14,7 @@ export function AchievementsSection({
     <section
       id="achievements"
       aria-labelledby="achievements-heading"
-      className="mx-auto max-w-[1120px] scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
+      className="mx-auto max-w-280 scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
     >
       <SectionHeader
         id="achievements-heading"

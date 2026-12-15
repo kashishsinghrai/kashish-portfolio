@@ -17,7 +17,7 @@ export default async function ContactPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-[1120px] px-4 py-14 sm:px-6 md:py-20">
+      <div className="mx-auto max-w-280 px-4 py-14 sm:px-6 md:py-20">
         <header className="mb-10 space-y-3">
           <p className="font-mono text-xs uppercase tracking-wider text-accent">
             Contact

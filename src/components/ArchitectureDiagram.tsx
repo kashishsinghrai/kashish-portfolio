@@ -65,7 +65,7 @@ export function ArchitectureDiagram({ spec }: { spec: string }) {
 
   if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("/")) {
     return (
-      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-elevated">
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-elevated">
         <Image
           src={trimmed}
           alt="System architecture diagram"
