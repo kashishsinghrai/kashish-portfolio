@@ -1,4 +1,10 @@
+import { redirect } from "next/navigation";
 import { getAdminSetting } from "@/lib/actions/settings";
+import {
+  getAdminPdfMedia,
+  type ResumeMediaOption,
+} from "@/lib/actions/media";
+import { getVerifiedSession } from "@/lib/session";
 import { GROUND_TRUTH_SETTING } from "@/lib/seed-data";
 import {
   SettingsManager,
@@ -10,9 +16,17 @@ export const instant = false;
 async function loadSettings(): Promise<{
   dbAvailable: boolean;
   settings: AdminSettingsState;
+  pdfOptions: ResumeMediaOption[];
 }> {
+  const session = await getVerifiedSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
   try {
-    const settings = await getAdminSetting();
+    const [settings, pdfOptions] = await Promise.all([
+      getAdminSetting(),
+      getAdminPdfMedia(),
+    ]);
     return {
       dbAvailable: true,
       settings: {
@@ -22,6 +36,7 @@ async function loadSettings(): Promise<{
             ? settings.defaultTheme
             : "dark",
       },
+      pdfOptions,
     };
   } catch {
     return {
@@ -34,6 +49,7 @@ async function loadSettings(): Promise<{
             ? GROUND_TRUTH_SETTING.defaultTheme
             : "dark",
       },
+      pdfOptions: [],
     };
   }
 }
@@ -43,6 +59,7 @@ export default async function AdminSettingsPage() {
   return (
     <SettingsManager
       initialSettings={data.settings}
+      initialPdfMedia={data.pdfOptions}
       dbAvailable={data.dbAvailable}
     />
   );

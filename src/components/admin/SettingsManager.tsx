@@ -2,10 +2,18 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Save } from "lucide-react";
+import { ExternalLink, FileText, Save, Upload, X } from "lucide-react";
+import type { ResumeMediaOption } from "@/lib/actions/media";
 import { updateSettingsAction } from "@/lib/actions/settings";
 import { getClientCsrfToken } from "@/lib/client-csrf";
+import {
+  MAX_CLIENT_UPLOAD_BYTES,
+  uploadMediaAsset,
+} from "@/lib/client-upload";
+import { isValidUploadedResumeUrl } from "@/lib/public-filters";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChanges";
+import { formatBytes } from "@/lib/utils";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { MarkdownEditor } from "@/components/admin/MarkdownEditor";
@@ -39,15 +47,21 @@ export interface AdminSettingsState {
 
 export function SettingsManager({
   initialSettings,
+  initialPdfMedia = [],
   dbAvailable,
 }: {
   initialSettings: AdminSettingsState;
+  initialPdfMedia?: ResumeMediaOption[];
   dbAvailable: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
 
   const [form, setForm] = React.useState(initialSettings);
+  const [pdfOptions, setPdfOptions] =
+    React.useState<ResumeMediaOption[]>(initialPdfMedia);
+  const [uploadingResume, setUploadingResume] = React.useState(false);
+  const resumeInputRef = React.useRef<HTMLInputElement>(null);
   const [focusInput, setFocusInput] = React.useState(
     initialSettings.aboutFocus.join("\n"),
   );
@@ -63,6 +77,74 @@ export function SettingsManager({
     setIsDirty(true);
     setForm((prev) => ({ ...prev, [key]: value }));
   };
+
+  const handleResumeUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select a .pdf file for your resume.",
+        variant: "error",
+      });
+      return;
+    }
+
+    if (file.size <= 0 || file.size > MAX_CLIENT_UPLOAD_BYTES) {
+      toast({
+        title: "File too large",
+        description: "Resume PDF must be 5 MB or smaller.",
+        variant: "error",
+      });
+      return;
+    }
+
+    setUploadingResume(true);
+    try {
+      const uploaded = await uploadMediaAsset(
+        file,
+        `Resume PDF (${file.name.slice(0, 180)})`,
+      );
+      setPdfOptions((prev) => [
+        {
+          id: uploaded.id,
+          filename: uploaded.filename,
+          url: uploaded.url,
+          sizeBytes: uploaded.sizeBytes,
+          provider: uploaded.provider,
+          createdAt: uploaded.createdAt,
+        },
+        ...prev.filter((item) => item.url !== uploaded.url),
+      ]);
+      update("resumeUrl", uploaded.url);
+      toast({
+        title: "Resume PDF uploaded",
+        description: "Click Save settings to publish it to /resume.",
+        variant: "success",
+      });
+    } catch (err) {
+      toast({
+        title: "Upload failed",
+        description:
+          err instanceof Error ? err.message : "Could not upload resume PDF.",
+        variant: "error",
+      });
+    } finally {
+      setUploadingResume(false);
+    }
+  };
+
+  const selectedPdfUrl = pdfOptions.some((item) => item.url === form.resumeUrl)
+    ? form.resumeUrl
+    : "";
+  const resumeLinked = isValidUploadedResumeUrl(form.resumeUrl);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,21 +378,125 @@ export function SettingsManager({
               className="h-11 w-full rounded-xl border border-border bg-elevated/60 px-4 text-sm text-foreground"
             />
           </div>
+          <div className="md:col-span-2 rounded-xl border border-border bg-elevated/30 p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-primary" />
+                <span className="text-sm font-semibold text-foreground">
+                  Resume PDF upload &amp; library picker
+                </span>
+              </div>
+              <Badge variant={resumeLinked ? "accent" : "outline"}>
+                {resumeLinked ? "Linked" : "Not linked"}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <input
+                  ref={resumeInputRef}
+                  id="resume-pdf-upload"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  aria-label="Upload Resume PDF"
+                  disabled={uploadingResume || !dbAvailable}
+                  onChange={handleResumeUpload}
+                  className="sr-only"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full justify-center min-h-11"
+                  disabled={uploadingResume || !dbAvailable}
+                  onClick={() => resumeInputRef.current?.click()}
+                >
+                  <Upload className="h-4 w-4" />
+                  {uploadingResume
+                    ? "Uploading PDF..."
+                    : "Upload new Resume PDF (max 5 MB)"}
+                </Button>
+              </div>
+
+              <div>
+                <select
+                  aria-label="Choose uploaded PDF from Media library"
+                  value={selectedPdfUrl}
+                  disabled={!dbAvailable || pdfOptions.length === 0}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      update("resumeUrl", e.target.value);
+                    }
+                  }}
+                  className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground"
+                >
+                  <option value="">
+                    {pdfOptions.length > 0
+                      ? `Choose uploaded PDF (${pdfOptions.length})...`
+                      : "No uploaded PDFs in Media yet"}
+                  </option>
+                  {pdfOptions.map((item) => (
+                    <option key={item.id} value={item.url}>
+                      {item.filename} ({formatBytes(item.sizeBytes)} &middot;{" "}
+                      {item.provider})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {resumeLinked && (
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <a
+                  href={form.resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Preview linked PDF
+                </a>
+                <button
+                  type="button"
+                  onClick={() => update("resumeUrl", "")}
+                  className="inline-flex items-center gap-1 font-medium text-muted hover:text-danger cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Clear resume link
+                </button>
+              </div>
+            )}
+
+            {isDirty && (
+              <p className="text-xs font-medium text-accent">
+                You have unsaved changes. Click Save settings to publish updates.
+              </p>
+            )}
+          </div>
+
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
-              Resume PDF URL (upload PDF in Media & paste URL)
+            <label
+              htmlFor="resume-pdf-url"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted"
+            >
+              Resume PDF URL (auto-filled on upload/pick, or paste URL)
             </label>
             <input
+              id="resume-pdf-url"
               value={form.resumeUrl}
               onChange={(e) => update("resumeUrl", e.target.value)}
+              placeholder="https://... or /uploads/..."
               className="h-11 w-full rounded-xl border border-border bg-elevated/60 px-4 text-sm text-foreground"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
+            <label
+              htmlFor="resume-download-filename"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted"
+            >
               Download filename (.pdf)
             </label>
             <input
+              id="resume-download-filename"
               required
               value={form.resumeFilename}
               onChange={(e) => update("resumeFilename", e.target.value)}
@@ -409,6 +595,13 @@ export function SettingsManager({
           ))}
         </div>
       </section>
+
+      <div className="flex items-center justify-end">
+        <Button type="submit" disabled={saving || !dbAvailable}>
+          <Save className="h-4 w-4" />
+          {saving ? "Saving..." : "Save settings"}
+        </Button>
+      </div>
     </form>
   );
 }

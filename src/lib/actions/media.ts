@@ -72,6 +72,40 @@ export async function getAdminMedia() {
   };
 }
 
+export interface ResumeMediaOption {
+  id: string;
+  filename: string;
+  url: string;
+  sizeBytes: number;
+  provider: string;
+  createdAt: string;
+}
+
+export async function getAdminPdfMedia(): Promise<ResumeMediaOption[]> {
+  await requireAuth();
+  const rows = await prisma.media.findMany({
+    where: { deletedAt: null, mimeType: "application/pdf" },
+    orderBy: [{ createdAt: "desc" }],
+    select: {
+      id: true,
+      filename: true,
+      url: true,
+      sizeBytes: true,
+      provider: true,
+      createdAt: true,
+    },
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    filename: row.filename,
+    url: row.url,
+    sizeBytes: row.sizeBytes,
+    provider: row.provider,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
 export async function updateMediaAltAction(
   id: string,
   alt: string,

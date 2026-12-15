@@ -19,6 +19,8 @@ import {
   updateMediaAltAction,
 } from "@/lib/actions/media";
 import { getClientCsrfToken } from "@/lib/client-csrf";
+import { uploadMediaAsset } from "@/lib/client-upload";
+import { formatBytes } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
@@ -38,12 +40,6 @@ export interface AdminMediaItem {
   provider: string;
   usedIn: string[];
   createdAt: string;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export function MediaManager({
@@ -77,21 +73,7 @@ export function MediaManager({
     if (!file) return;
     setUploading(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("alt", alt);
-
-      const res = await fetch("/api/admin/media", {
-        method: "POST",
-        headers: {
-          "x-csrf-token": getClientCsrfToken(),
-        },
-        body: fd,
-      });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        throw new Error(data.error ?? "Upload failed.");
-      }
+      await uploadMediaAsset(file, alt);
 
       setFile(null);
       setAlt("");
