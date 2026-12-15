@@ -36,7 +36,7 @@ export default async function AboutPage() {
             </div>
           </div>
 
-          <div className="w-full max-w-[280px]">
+          <div className="w-full max-w-70">
             <AvatarImage src={setting.avatarUrl} />
           </div>
         </div>

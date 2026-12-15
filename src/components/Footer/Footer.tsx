@@ -28,7 +28,7 @@ export default async function Footer({
             href="/"
             className="inline-flex items-center gap-2.5 font-display text-sm font-bold tracking-tight text-foreground transition-opacity hover:opacity-85"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-accent font-mono text-[11px] font-bold text-primary-foreground">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-linear-to-br from-primary to-accent font-mono text-[11px] font-bold text-primary-foreground">
               KS
             </span>
             <span>Kashish Singh</span>

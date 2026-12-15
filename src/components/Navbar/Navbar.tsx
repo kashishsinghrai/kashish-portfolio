@@ -59,7 +59,7 @@ export default function Navbar({
           href="/"
           className="flex items-center gap-2.5 font-display text-base font-bold tracking-tight text-foreground transition-opacity hover:opacity-85"
         >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-accent font-mono text-xs font-bold text-primary-foreground">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-primary to-accent font-mono text-xs font-bold text-primary-foreground">
             KS
           </span>
           <span>Kashish Singh</span>

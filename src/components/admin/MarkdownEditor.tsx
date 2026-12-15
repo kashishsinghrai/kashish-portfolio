@@ -63,7 +63,7 @@ export function MarkdownEditor({
         )}
 
         {(tab === "preview" || tab === "split") && (
-          <div className="min-h-[200px] rounded-xl border border-border bg-surface p-4 text-sm leading-relaxed text-foreground">
+          <div className="min-h-50 rounded-xl border border-border bg-surface p-4 text-sm leading-relaxed text-foreground">
             {value.trim().length === 0 ? (
               <p className="italic text-muted">Nothing to preview yet.</p>
             ) : (

@@ -165,7 +165,7 @@ export function AdminShell({
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-[1280px] gap-8 px-4 py-6 sm:px-6 md:py-10">
+      <div className="mx-auto flex max-w-7xl gap-8 px-4 py-6 sm:px-6 md:py-10">
         <aside className="hidden w-64 shrink-0 md:block">
           <div className="surface-card sticky top-8 space-y-4 p-5">
             <div className="flex justify-end">
