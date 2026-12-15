@@ -6,6 +6,8 @@ import {
 } from "@/components/admin/PostsManager";
 import type { TrashedItemSummary } from "@/components/admin/TrashSection";
 
+export const instant = false;
+
 async function loadPosts(): Promise<{
   dbAvailable: boolean;
   items: AdminPostItem[];

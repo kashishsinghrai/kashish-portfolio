@@ -6,6 +6,8 @@ import {
 } from "@/components/admin/ProjectsManager";
 import type { TrashedItemSummary } from "@/components/admin/TrashSection";
 
+export const instant = false;
+
 async function loadProjects(): Promise<{
   dbAvailable: boolean;
   items: AdminProjectItem[];

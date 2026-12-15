@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   FolderKanban,
   Wrench,
@@ -12,7 +13,9 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { requireAuth } from "@/lib/session";
+import { getVerifiedSession } from "@/lib/session";
+
+export const instant = false;
 
 interface DashboardStats {
   dbAvailable: boolean;
@@ -35,7 +38,10 @@ interface DashboardStats {
 }
 
 async function loadDashboardStats(): Promise<DashboardStats> {
-  await requireAuth();
+  const session = await getVerifiedSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
   try {
     const [
       projectsPublished,

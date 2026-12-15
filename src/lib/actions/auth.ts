@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth";
@@ -16,7 +17,7 @@ export async function checkAuthAction(): Promise<boolean> {
   return isAuthenticated();
 }
 
-export async function logoutAction(): Promise<{ success: boolean }> {
+export async function logoutAction(): Promise<never> {
   const session = await requireAuth().catch(() => null);
   await revokeCurrentSession();
   if (session) {
@@ -28,7 +29,7 @@ export async function logoutAction(): Promise<{ success: boolean }> {
       summary: `Signed out (${session.email})`,
     });
   }
-  return { success: true };
+  redirect("/admin/login");
 }
 
 export async function signOutEverywhereAction(csrfToken?: string): Promise<{

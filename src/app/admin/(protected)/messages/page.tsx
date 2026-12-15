@@ -6,6 +6,8 @@ import {
 } from "@/components/admin/MessagesManager";
 import type { TrashedItemSummary } from "@/components/admin/TrashSection";
 
+export const instant = false;
+
 async function loadMessages(): Promise<{
   dbAvailable: boolean;
   items: AdminMessageItem[];

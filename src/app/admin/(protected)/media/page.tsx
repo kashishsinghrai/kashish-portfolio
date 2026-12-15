@@ -6,6 +6,8 @@ import {
 } from "@/components/admin/MediaManager";
 import type { TrashedItemSummary } from "@/components/admin/TrashSection";
 
+export const instant = false;
+
 async function loadMedia(): Promise<{
   dbAvailable: boolean;
   provider: string;

@@ -6,6 +6,8 @@ import {
 } from "@/components/admin/AchievementsManager";
 import type { TrashedItemSummary } from "@/components/admin/TrashSection";
 
+export const instant = false;
+
 async function loadAchievements(): Promise<{
   dbAvailable: boolean;
   items: AdminAchievementItem[];

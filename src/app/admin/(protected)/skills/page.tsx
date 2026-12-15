@@ -6,6 +6,8 @@ import {
 } from "@/components/admin/SkillsManager";
 import type { TrashedItemSummary } from "@/components/admin/TrashSection";
 
+export const instant = false;
+
 async function loadSkills(): Promise<{
   dbAvailable: boolean;
   categories: AdminSkillCategory[];

@@ -5,6 +5,8 @@ import {
   type AdminSettingsState,
 } from "@/components/admin/SettingsManager";
 
+export const instant = false;
+
 async function loadSettings(): Promise<{
   dbAvailable: boolean;
   settings: AdminSettingsState;

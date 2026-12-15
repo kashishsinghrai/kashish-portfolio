@@ -6,6 +6,8 @@ import {
 } from "@/components/admin/ExperienceManager";
 import type { TrashedItemSummary } from "@/components/admin/TrashSection";
 
+export const instant = false;
+
 async function loadExperiences(): Promise<{
   dbAvailable: boolean;
   items: AdminExperienceItem[];
