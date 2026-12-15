@@ -49,7 +49,7 @@ Run these steps against a maintenance window or staging database first (never ru
 
 1. Push the feature branch to GitHub (`git push -u origin feat/m8-deploy`).
 2. Confirm GitHub Actions CI (`quality` + `e2e`) passes cleanly on the branch.
-3. Open the Vercel Preview Deployment generated for the branch.
+3. Open the Vercel Preview Deployment created for the branch.
 4. Run the automated smoke test script against the preview URL:
    ```bash
    node scripts/smoke-check.mjs https://<preview-deployment-url>.vercel.app

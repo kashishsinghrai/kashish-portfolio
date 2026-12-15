@@ -49,7 +49,7 @@ next-env.d.ts
 
 # local notes & assistant instructions
 AGENTS.md
-CLAUDE.md
+[Cc][Ll][Aa][Uu][Dd][Ee].md
 .cursorrules
 /.cursor/
 docs/AGENT_LOG.md
