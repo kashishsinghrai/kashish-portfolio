@@ -82,6 +82,66 @@ test.describe("Portfolio critical user flows", () => {
     }
 
     expect(errors).toEqual([]);
+
+    // Friendly 404 check (runs after zero-console-error check since Chromium logs 404 resource status)
+    const missingRes = await page.goto("/definitely-missing-route-m9", {
+      waitUntil: "domcontentloaded",
+    });
+    expect(missingRes?.status()).toBe(404);
+    await expect(page.getByText(/HTTP 404/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Page not found/i }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /Back home/i })).toBeVisible();
+  });
+
+  test("1d. Accent color picker applies 6 presets without flash and persists after reload", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "load" });
+
+    await expect(page.getByTestId("rotating-role")).toBeVisible();
+
+    const trigger = page.getByTestId("accent-picker-trigger");
+    await trigger.click();
+    const menu = page.getByTestId("accent-picker-menu");
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('[role="radio"]')).toHaveCount(6);
+
+    const initialPrimary = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),
+    );
+
+    await page.getByTestId("accent-option-indigo-cyan").click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-accent",
+      "indigo-cyan",
+    );
+
+    const updatedPrimary = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),
+    );
+    expect(updatedPrimary.toLowerCase()).not.toBe(initialPrimary.toLowerCase());
+
+    await page.reload({ waitUntil: "load" });
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-accent",
+      "indigo-cyan",
+    );
+
+    // Skills icon grid tap interaction + Scrollspy nav check
+    const tsTile = page.getByRole("button", { name: "TypeScript — Core" });
+    await tsTile.click();
+    await expect(tsTile).toHaveAttribute("aria-pressed", "true");
+    await expect(tsTile).toHaveAttribute("data-revealed", "true");
+
+    const scrollSpyNav = page.getByTestId("scrollspy-nav");
+    await expect(scrollSpyNav).toBeVisible();
+    await scrollSpyNav.getByRole("link", { name: "Skills" }).click();
+    await expect(
+      scrollSpyNav.getByRole("link", { name: "Skills" }),
+    ).toHaveAttribute("data-active", "true");
   });
 
   test("1b. Theme toggle switches html class, background color, and persists after reload (B3)", async ({

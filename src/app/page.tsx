@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, Building2, Award } from "lucide-react";
+import { ArrowRight, Building2 } from "lucide-react";
 import Hero from "@/components/Hero/Hero";
 import Footer from "@/components/Footer/Footer";
+import { AchievementsSection } from "@/components/AchievementsSection";
 import { ProjectCard } from "@/components/ProjectCard";
+import { SkillsGrid } from "@/components/SkillsGrid";
 import { Timeline } from "@/components/Timeline";
 import { ContactForm } from "@/components/ContactForm";
 import { FadeIn } from "@/components/FadeIn";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
   getPublicAchievements,
@@ -18,12 +19,6 @@ import {
   getPublicSkillCategories,
   isValidUploadedResumeUrl,
 } from "@/lib/content";
-
-const LEVEL_LABELS = {
-  CORE: "Core",
-  COMFORTABLE: "Comfortable",
-  LEARNING: "Learning",
-} as const;
 
 export default async function HomePage() {
   const [
@@ -61,8 +56,9 @@ export default async function HomePage() {
 
       {/* 2. Featured Projects */}
       <section
+        id="featured-projects"
         aria-labelledby="featured-projects-heading"
-        className="mx-auto max-w-[1120px] px-4 py-16 sm:px-6"
+        className="mx-auto max-w-[1120px] scroll-mt-28 px-4 py-16 sm:px-6"
       >
         <SectionHeader
           id="featured-projects-heading"
@@ -108,57 +104,25 @@ export default async function HomePage() {
 
       {/* 3. Skills */}
       <section
+        id="skills"
         aria-labelledby="skills-heading"
-        className="mx-auto max-w-[1120px] border-t border-border px-4 py-16 sm:px-6"
+        className="mx-auto max-w-[1120px] scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
       >
         <SectionHeader
           id="skills-heading"
           eyebrow="Technical Stack"
           title="Skills &amp; Tools"
-          subtitle="Grouped by area and current working familiarity."
+          subtitle="Grouped by area. Hover or tap any skill to inspect proficiency level."
           className="mb-8"
         />
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {skillCategories.map((category, idx) => (
-            <FadeIn key={category.id} delay={idx * 0.04}>
-              <div className="surface-card h-full space-y-4 p-5">
-                <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
-                  {category.name}
-                </h3>
-                <ul className="space-y-2.5">
-                  {category.skills.map((skill) => (
-                    <li
-                      key={skill.id}
-                      className="flex items-center justify-between gap-3 text-sm"
-                    >
-                      <span className="font-medium text-foreground">
-                        {skill.name}
-                      </span>
-                      <Badge
-                        variant={
-                          skill.level === "CORE"
-                            ? "primary"
-                            : skill.level === "COMFORTABLE"
-                              ? "default"
-                              : "outline"
-                        }
-                      >
-                        {LEVEL_LABELS[skill.level]}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </FadeIn>
-          ))}
-        </div>
+        <SkillsGrid categories={skillCategories} />
       </section>
 
-      {/* 4. Experience, Training & Confirmed Achievements */}
+      {/* 4. Experience & Training */}
       <section
         id="experience"
         aria-labelledby="experience-heading"
-        className="mx-auto max-w-[1120px] border-t border-border px-4 py-16 sm:px-6"
+        className="mx-auto max-w-[1120px] scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
       >
         <SectionHeader
           id="experience-heading"
@@ -179,37 +143,16 @@ export default async function HomePage() {
             certificateUrl: e.certificateUrl,
           }))}
         />
-
-        {achievements.length > 0 && (
-          <div className="mt-10 space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-foreground">
-              <Award className="h-5 w-5 text-accent" />
-              <span>Achievements</span>
-            </h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {achievements.map((ach) => (
-                <div key={ach.id} className="surface-card space-y-1.5 p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold text-foreground">{ach.title}</p>
-                    <span className="font-mono text-xs text-muted">
-                      {ach.year}
-                    </span>
-                  </div>
-                  <p className="text-sm text-primary">{ach.issuer}</p>
-                  {ach.description && (
-                    <p className="text-xs text-muted">{ach.description}</p>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </section>
 
-      {/* 5. Navojit Technologies Card */}
+      {/* 5. Achievements & Proof (published items from admin only) */}
+      <AchievementsSection achievements={achievements} />
+
+      {/* 6. Navojit Technologies Card */}
       <section
+        id="navojit"
         aria-labelledby="navojit-card-heading"
-        className="mx-auto max-w-[1120px] border-t border-border px-4 py-12 sm:px-6"
+        className="mx-auto max-w-[1120px] scroll-mt-28 border-t border-border px-4 py-12 sm:px-6"
       >
         <FadeIn>
           <div className="surface-card flex flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
@@ -291,11 +234,11 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 7. Contact CTA + Form */}
+      {/* 8. Contact CTA + Form */}
       <section
         id="contact"
         aria-labelledby="contact-cta-heading"
-        className="mx-auto max-w-[1120px] border-t border-border px-4 py-16 sm:px-6"
+        className="mx-auto max-w-[1120px] scroll-mt-28 border-t border-border px-4 py-16 sm:px-6"
       >
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.3fr]">
           <div className="space-y-4">

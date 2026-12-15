@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import AvatarImage from "@/components/AvatarImage";
 import Footer from "@/components/Footer/Footer";
 import { TechPill } from "@/components/ui/TechPill";
-import { getPublicSetting, getPublicSkillCategories } from "@/lib/content";
+import {
+  getPublicAchievements,
+  getPublicSetting,
+  getPublicSkillCategories,
+} from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "About",
@@ -12,9 +16,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
-  const [setting, categories] = await Promise.all([
+  const [setting, categories, achievements] = await Promise.all([
     getPublicSetting(),
     getPublicSkillCategories(),
+    getPublicAchievements(),
   ]);
 
   return (
@@ -122,6 +127,45 @@ export default async function AboutPage() {
             ))}
           </div>
         </section>
+
+        {achievements.length > 0 && (
+          <section className="mt-8 surface-card space-y-5 p-6">
+            <h2 className="text-xl font-bold">Achievements &amp; Proof</h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {achievements.map((ach) => (
+                <article
+                  key={ach.id}
+                  className="rounded-xl border border-border bg-elevated/45 p-4 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-foreground">
+                      {ach.title}
+                    </h3>
+                    <span className="font-mono text-xs text-muted">
+                      {ach.year}
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-primary">
+                    {ach.issuer}
+                  </p>
+                  {ach.description && (
+                    <p className="text-xs text-muted">{ach.description}</p>
+                  )}
+                  {ach.url && (
+                    <a
+                      href={ach.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block pt-1 text-xs font-semibold text-primary hover:underline"
+                    >
+                      Verify certificate / proof
+                    </a>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
       <Footer
         footerText={setting.footerText}

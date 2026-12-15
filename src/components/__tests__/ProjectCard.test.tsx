@@ -36,6 +36,9 @@ describe("ProjectCard", () => {
     expect(
       screen.getByRole("heading", { name: "Navojit Auth Universe" }),
     ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: /Preview Navojit Auth Universe/i }).getAttribute("href"),
+    ).toBe("/projects/navojit-auth-universe");
     expect(screen.getByText("Featured")).toBeDefined();
     expect(screen.getByText("Flutter")).toBeDefined();
     expect(screen.getByText("Rust")).toBeDefined();

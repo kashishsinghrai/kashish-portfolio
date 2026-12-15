@@ -218,7 +218,10 @@ export function AchievementsManager({
         cell: ({ row }) => (
           <div>
             <p className="font-semibold text-foreground">{row.original.title}</p>
-            <p className="text-xs text-muted">{row.original.issuer}</p>
+            <p className="text-xs text-muted">
+              {row.original.issuer}
+              {row.original.url ? " · Proof link attached" : ""}
+            </p>
           </div>
         ),
       },
@@ -495,7 +498,7 @@ export function AchievementsManager({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
-                Proof / URL (optional)
+                Certificate / Verification URL (optional)
               </label>
               <input
                 value={form.url}

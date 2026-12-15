@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 
 export interface TimelineEntry {
@@ -50,9 +51,10 @@ export function Timeline({ entries }: { entries: TimelineEntry[] }) {
                 href={entry.certificateUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block text-xs font-semibold text-primary hover:underline"
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:border-primary/40 hover:bg-surface"
               >
-                View certificate
+                <span>Verify certificate</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
             )}
           </div>
