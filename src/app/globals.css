@@ -139,6 +139,23 @@
   max-width: 70ch;
 }
 
+@keyframes reveal-settle {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.reveal-visible {
+  opacity: 1;
+}
+
+.reveal-settled {
+  animation: reveal-settle 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;

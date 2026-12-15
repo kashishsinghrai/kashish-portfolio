@@ -1,15 +1,11 @@
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { ArrowRight, Building2, Award } from "lucide-react";
 import Hero from "@/components/Hero/Hero";
 import Footer from "@/components/Footer/Footer";
 import { ProjectCard } from "@/components/ProjectCard";
 import { Timeline } from "@/components/Timeline";
+import { ContactForm } from "@/components/ContactForm";
 import { FadeIn } from "@/components/FadeIn";
-
-const ContactForm = dynamic(() =>
-  import("@/components/ContactForm").then((m) => m.ContactForm),
-);
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +16,7 @@ import {
   getPublicProjects,
   getPublicSetting,
   getPublicSkillCategories,
+  isValidUploadedResumeUrl,
 } from "@/lib/content";
 
 const LEVEL_LABELS = {
@@ -58,6 +55,8 @@ export default async function HomePage() {
         githubUrl={setting.githubUrl}
         linkedinUrl={setting.linkedinUrl}
         contactEmail={setting.contactEmail}
+        resumeAvailable={isValidUploadedResumeUrl(setting.resumeUrl)}
+        resumeFilename={setting.resumeFilename}
       />
 
       {/* 2. Featured Projects */}
@@ -80,7 +79,13 @@ export default async function HomePage() {
           }
           className="mb-8"
         />
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={
+            topFeatured.length === 2
+              ? "grid grid-cols-1 gap-6 md:grid-cols-2"
+              : "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+          }
+        >
           {topFeatured.map((project, idx) => (
             <FadeIn key={project.id} delay={idx * 0.05}>
               <ProjectCard
