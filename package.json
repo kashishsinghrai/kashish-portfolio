@@ -12,6 +12,7 @@
     "test:e2e": "playwright test",
     "db:seed": "tsx prisma/seed.ts",
     "db:backup": "tsx prisma/backup.ts",
+    "admin:reset-password": "tsx scripts/reset-admin-password.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -10,6 +10,7 @@ const BANNED_PATTERNS = [
   /\bworld-class\b/i,
   /\brevolutionary\b/i,
   /\bzero vulnerabilities\b/i,
+  /\bTODO\b/i,
 ];
 
 function assert(condition, message) {
@@ -59,16 +60,25 @@ async function run() {
     "Home page missing updated contact email kashishsingh.tech@gmail.com",
   );
 
+  const resumePageHtml = await (await fetch(`${baseUrl}/resume`)).text();
   const resumeRes = await fetch(`${baseUrl}/api/resume`);
-  assert(
-    resumeRes.status === 200,
-    `Expected 200 for /api/resume, got ${resumeRes.status}`,
-  );
-  assert(
-    (resumeRes.headers.get("content-type") || "").includes("application/pdf"),
-    "/api/resume did not return application/pdf",
-  );
-  console.log("PASS GET /api/resume -> application/pdf");
+  if (resumePageHtml.includes("Resume coming soon")) {
+    assert(
+      resumeRes.status === 404,
+      `Expected 404 for /api/resume when no resume is uploaded, got ${resumeRes.status}`,
+    );
+    console.log("PASS GET /api/resume (unconfigured) -> 404");
+  } else {
+    assert(
+      resumeRes.status === 200,
+      `Expected 200 for /api/resume when resume is uploaded, got ${resumeRes.status}`,
+    );
+    assert(
+      (resumeRes.headers.get("content-type") || "").includes("application/pdf"),
+      "/api/resume did not return application/pdf",
+    );
+    console.log("PASS GET /api/resume -> application/pdf");
+  }
 
   const adminRedirectRes = await fetch(`${baseUrl}/admin`, {
     redirect: "manual",

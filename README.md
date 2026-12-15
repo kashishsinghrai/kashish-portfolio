@@ -85,7 +85,8 @@ See `.env.example` for the complete template. Never commit `.env` files.
 | `DIRECT_URL` | Migrations | Direct PostgreSQL connection string for Prisma CLI |
 | `AUTH_SECRET` | Yes | Random hex/string secret (>= 32 chars) for signing sessions, CSRF tokens, and TOTP cipher key |
 | `ADMIN_EMAIL` | Seed only | Single-owner email created by `npm run db:seed` |
-| `ADMIN_PASSWORD` | Seed only | Initial admin password hashed with Argon2id during seed |
+| `ADMIN_PASSWORD` | Seed only | Initial admin password (>= 14 chars), hashed with Argon2id during seed |
+| `DEV_ALLOWED_ORIGINS` | Dev only | Optional comma-separated LAN origins for `next dev` cross-origin HMR |
 | `NEXT_PUBLIC_SITE_URL` | Yes | Canonical base URL used for metadata, sitemap, and same-origin checks |
 | `RESEND_API_KEY` | Optional | Resend API key for forwarding contact submissions by email |
 | `RESEND_FROM_EMAIL` | Optional | Sender header used by Resend |
@@ -111,6 +112,7 @@ See `.env.example` for the complete template. Never commit `.env` files.
 | `npm run test:e2e` | Run Playwright end-to-end verification tests |
 | `npm run db:seed` | Upsert owner account, seed initial data, and sync `content/snapshot.json` |
 | `npm run db:backup` | Export current database tables into `backups/` before migrations |
+| `npm run admin:reset-password` | Interactively reset the admin password (>= 14 chars), revoke all sessions, and log the audit event (needs `DATABASE_URL` only) |
 
 ## Repository Metadata Setup
 

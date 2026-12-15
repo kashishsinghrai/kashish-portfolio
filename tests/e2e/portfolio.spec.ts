@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 const HAS_LIVE_DB = process.env.PLAYWRIGHT_WITH_DB === "1";
 
 test.describe("Portfolio critical user flows", () => {
-  test("1. Public pages render cleanly across desktop and 390px mobile without console errors", async ({
+  test("1. Public pages render cleanly across desktop and 390px mobile with zero console errors or TODO copy (B2, B5, B8)", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -16,6 +16,7 @@ test.describe("Portfolio critical user flows", () => {
       "/",
       "/projects",
       "/projects/developer-portfolio-cms",
+      "/projects/navojit-auth-universe",
       "/about",
       "/contact",
       "/resume",
@@ -28,6 +29,10 @@ test.describe("Portfolio critical user flows", () => {
       await expect(page.locator("main")).toBeVisible();
       await expect(page.locator("h1").first()).toBeVisible();
 
+      const bodyText = await page.evaluate(() => document.body.innerText);
+      expect(bodyText).not.toMatch(/\bTODO\b/i);
+      expect(bodyText).not.toMatch(/Could not validate instant/i);
+
       await page.setViewportSize({ width: 390, height: 844 });
       const hasHorizontalOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -35,21 +40,130 @@ test.describe("Portfolio critical user flows", () => {
       expect(hasHorizontalOverflow).toBe(false);
     }
 
+    // B2: ContactForm renders interactively inside home page without instant validation errors
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const initialClass = await page.locator("html").getAttribute("class");
-    await page
-      .getByRole("button", { name: /Switch to|Toggle theme/i })
-      .first()
-      .click();
-    const toggledClass = await page.locator("html").getAttribute("class");
-    expect(toggledClass).not.toBe(initialClass);
+    await expect(page.locator('form input[name="name"]')).toBeVisible();
+    await expect(page.locator('form input[name="email"]')).toBeVisible();
+    await expect(page.locator('form textarea[name="message"]')).toBeVisible();
+
+    // B5: Projects with incomplete TODO placeholders remain hidden from public routes
+    await page.goto("/projects", { waitUntil: "domcontentloaded" });
+    const projectsListText = await page.evaluate(() => document.body.innerText);
+    for (const draftTitle of ["GradLink", "Service Connect", "CareerPath AI"]) {
+      expect(projectsListText).not.toContain(draftTitle);
+    }
+
+    for (const draftSlug of ["gradlink", "service-connect", "careerpath-ai"]) {
+      await page.goto(`/projects/${draftSlug}`, { waitUntil: "domcontentloaded" });
+      await expect(
+        page.getByRole("heading", { name: /This page could not be found|Page not found|404/i }),
+      ).toBeVisible();
+      const draftBodyText = await page.evaluate(() => document.body.innerText);
+      expect(draftBodyText).not.toMatch(/\bTODO\b/i);
+    }
+
+    // B8: /resume shows coming soon unless admin uploaded a real PDF
+    await page.goto("/resume", { waitUntil: "domcontentloaded" });
+    const hasComingSoon = await page
+      .getByRole("heading", { name: /Resume coming soon/i })
+      .isVisible()
+      .catch(() => false);
 
     const resumeRes = await page.request.get("/api/resume");
-    expect(resumeRes.status()).toBe(200);
-    expect(resumeRes.headers()["content-type"]).toContain("application/pdf");
+    if (hasComingSoon) {
+      expect(resumeRes.status()).toBe(404);
+      await expect(
+        page.locator('iframe[title="Kashish Singh Resume PDF"]'),
+      ).toHaveCount(0);
+    } else {
+      expect(resumeRes.status()).toBe(200);
+      expect(resumeRes.headers()["content-type"]).toContain("application/pdf");
+    }
 
     expect(errors).toEqual([]);
+  });
+
+  test("1b. Theme toggle switches html class, background color, and persists after reload (B3)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "load" });
+
+    const getThemeSnapshot = () =>
+      page.evaluate(() => ({
+        isDark: document.documentElement.classList.contains("dark"),
+        isLight: document.documentElement.classList.contains("light"),
+        bgColor: getComputedStyle(document.body).backgroundColor,
+      }));
+
+    const before = await getThemeSnapshot();
+    const toggle = page.getByTestId("theme-toggle").first();
+    await expect(toggle).toBeVisible();
+    await toggle.click();
+
+    await expect
+      .poll(async () => (await getThemeSnapshot()).bgColor)
+      .not.toBe(before.bgColor);
+
+    const afterClick = await getThemeSnapshot();
+    expect(afterClick.isDark).toBe(!before.isDark);
+    expect(afterClick.isLight).toBe(!before.isLight);
+
+    await page.reload({ waitUntil: "load" });
+    await expect(page.getByTestId("theme-toggle").first()).toBeVisible();
+    const afterReload = await getThemeSnapshot();
+    expect(afterReload.isDark).toBe(afterClick.isDark);
+    expect(afterReload.bgColor).toBe(afterClick.bgColor);
+  });
+
+  test("1c. Featured Projects, Skills, and Navojit sections remain visible without scroll or JavaScript (B4)", async ({
+    browser,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    const assertSectionsVisible = async (targetPage: typeof page) => {
+      for (const headingId of [
+        "#featured-projects-heading",
+        "#skills-heading",
+        "#experience-heading",
+        "#navojit-card-heading",
+        "#contact-cta-heading",
+      ]) {
+        const heading = targetPage.locator(headingId);
+        await expect(heading).toBeAttached();
+        const section = heading.locator("xpath=ancestor::section[1]");
+        const metrics = await section.evaluate((el) => {
+          const style = getComputedStyle(el);
+          const reveals = Array.from(el.querySelectorAll(".reveal-visible"));
+          const hiddenReveals = reveals.filter(
+            (r) => Number.parseFloat(getComputedStyle(r).opacity) < 0.99,
+          ).length;
+          return {
+            opacity: Number.parseFloat(style.opacity),
+            height: el.getBoundingClientRect().height,
+            revealCount: reveals.length,
+            hiddenReveals,
+          };
+        });
+        expect(metrics.opacity).toBeGreaterThanOrEqual(0.99);
+        expect(metrics.height).toBeGreaterThan(50);
+        expect(metrics.hiddenReveals).toBe(0);
+      }
+    };
+
+    await assertSectionsVisible(page);
+
+    const noJsContext = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 1440, height: 900 },
+    });
+    const noJsPage = await noJsContext.newPage();
+    await noJsPage.goto("/", { waitUntil: "domcontentloaded" });
+    await assertSectionsVisible(noJsPage);
+    await noJsContext.close();
   });
 
   test("2a. Contact form validates client input and silently ignores spam honeypot", async ({
