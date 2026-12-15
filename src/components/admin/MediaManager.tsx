@@ -18,8 +18,9 @@ import {
   softDeleteMedia,
   updateMediaAltAction,
 } from "@/lib/actions/media";
+import { setActiveResumeAction } from "@/lib/actions/settings";
 import { getClientCsrfToken } from "@/lib/client-csrf";
-import { uploadMediaAsset } from "@/lib/client-upload";
+import { isPdfFile, uploadMediaAsset } from "@/lib/client-upload";
 import { formatBytes } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -58,7 +59,11 @@ export function MediaManager({
 
   const [file, setFile] = React.useState<File | null>(null);
   const [alt, setAlt] = React.useState("");
+  const [publishAsResume, setPublishAsResume] = React.useState(true);
   const [uploading, setUploading] = React.useState(false);
+  const [settingResumeId, setSettingResumeId] = React.useState<string | null>(
+    null,
+  );
 
   const [editingAltId, setEditingAltId] = React.useState<string | null>(null);
   const [editingAltText, setEditingAltText] = React.useState("");
@@ -73,13 +78,21 @@ export function MediaManager({
     if (!file) return;
     setUploading(true);
     try {
-      await uploadMediaAsset(file, alt);
+      const uploaded = await uploadMediaAsset(file, alt);
+      const shouldSetResume = isPdfFile(file) && publishAsResume;
+      if (shouldSetResume) {
+        await setActiveResumeAction(uploaded.url, getClientCsrfToken());
+      }
 
       setFile(null);
       setAlt("");
       toast({
-        title: "Asset uploaded",
-        description: `${file.name} is ready in your media library.`,
+        title: shouldSetResume
+          ? "Resume PDF uploaded & published"
+          : "Asset uploaded",
+        description: shouldSetResume
+          ? `${file.name} is now live on /resume.`
+          : `${file.name} is ready in your media library.`,
         variant: "success",
       });
       router.refresh();
@@ -91,6 +104,28 @@ export function MediaManager({
       });
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleSetAsResume = async (item: AdminMediaItem) => {
+    setSettingResumeId(item.id);
+    try {
+      await setActiveResumeAction(item.url, getClientCsrfToken());
+      toast({
+        title: "Active resume updated",
+        description: `"${item.filename}" is now live on /resume.`,
+        variant: "success",
+      });
+      router.refresh();
+    } catch (err) {
+      toast({
+        title: "Could not set resume",
+        description:
+          err instanceof Error ? err.message : "Try again in Settings.",
+        variant: "error",
+      });
+    } finally {
+      setSettingResumeId(null);
     }
   };
 
@@ -222,6 +257,18 @@ export function MediaManager({
           </div>
         </div>
 
+        {file && isPdfFile(file) && (
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={publishAsResume}
+              onChange={(e) => setPublishAsResume(e.target.checked)}
+              className="h-4 w-4 rounded accent-primary"
+            />
+            Set this PDF as active Resume on /resume
+          </label>
+        )}
+
         <Button type="submit" disabled={!file || uploading || !dbAvailable}>
           <Upload className="h-4 w-4" />
           {uploading ? "Uploading..." : "Upload asset"}
@@ -237,6 +284,7 @@ export function MediaManager({
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {initialMedia.map((item) => {
             const isPdf = item.mimeType === "application/pdf";
+            const isActiveResume = item.usedIn.includes("Settings: Resume PDF");
             return (
               <div
                 key={item.id}
@@ -323,16 +371,31 @@ export function MediaManager({
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => copyUrl(item.url)}
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                      Copy URL
-                    </Button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => copyUrl(item.url)}
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy URL
+                      </Button>
+                      {isPdf && !isActiveResume && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={settingResumeId === item.id || !dbAvailable}
+                          onClick={() => handleSetAsResume(item)}
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          {settingResumeId === item.id
+                            ? "Linking..."
+                            : "Set as Resume"}
+                        </Button>
+                      )}
+                    </div>
                     <Button
                       type="button"
                       size="sm"

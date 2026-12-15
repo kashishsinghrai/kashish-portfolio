@@ -6,7 +6,19 @@ import { requireAuth } from "@/lib/session";
 import { recordAuditLog } from "@/lib/audit";
 import { invalidatePortfolioTags, PORTFOLIO_TAGS } from "@/lib/cache-tags";
 import { GROUND_TRUTH_SETTING } from "@/lib/seed-data";
+import { isValidUploadedResumeUrl } from "@/lib/public-filters";
 import { safeUrlSchema } from "@/lib/validation";
+
+const SETTING_REVALIDATE_PATHS = [
+  "/",
+  "/projects",
+  "/about",
+  "/blog",
+  "/contact",
+  "/resume",
+  "/sitemap.xml",
+  "/api/resume",
+];
 
 const settingsSchema = z.object({
   siteTitle: z.string().trim().min(2).max(120),
@@ -104,19 +116,44 @@ export async function updateSettingsAction(
     summary: "Updated site settings, navigation, and resume metadata",
   });
 
-  invalidatePortfolioTags(
-    [PORTFOLIO_TAGS.settings],
-    [
-      "/",
-      "/projects",
-      "/about",
-      "/blog",
-      "/contact",
-      "/resume",
-      "/sitemap.xml",
-      "/api/resume",
-    ],
-  );
+  invalidatePortfolioTags([PORTFOLIO_TAGS.settings], SETTING_REVALIDATE_PATHS);
+
+  return saved;
+}
+
+export async function setActiveResumeAction(
+  resumeUrl: string,
+  csrfToken?: string,
+) {
+  const session = await requireAuth(csrfToken);
+  const cleanedUrl = safeUrlSchema.parse(resumeUrl);
+  if (cleanedUrl !== "" && !isValidUploadedResumeUrl(cleanedUrl)) {
+    throw new Error(
+      "Resume URL must reference an uploaded PDF (/uploads/... or https://...).",
+    );
+  }
+
+  const saved = await prisma.setting.upsert({
+    where: { id: "default" },
+    update: { resumeUrl: cleanedUrl },
+    create: {
+      ...GROUND_TRUTH_SETTING,
+      id: "default",
+      resumeUrl: cleanedUrl,
+    },
+  });
+
+  await recordAuditLog({
+    actorId: session.sub,
+    action: "UPDATE_SETTINGS",
+    entityType: "Setting",
+    entityId: saved.id,
+    summary: cleanedUrl
+      ? "Linked active resume PDF for public site"
+      : "Cleared active resume PDF link",
+  });
+
+  invalidatePortfolioTags([PORTFOLIO_TAGS.settings], SETTING_REVALIDATE_PATHS);
 
   return saved;
 }

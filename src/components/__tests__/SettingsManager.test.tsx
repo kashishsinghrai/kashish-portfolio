@@ -11,6 +11,8 @@ import { SettingsManager } from "@/components/admin/SettingsManager";
 import { ToastProvider } from "@/components/ui/Toast";
 import { GROUND_TRUTH_SETTING } from "@/lib/seed-data";
 
+const setActiveResumeMock = vi.fn().mockResolvedValue({});
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     refresh: vi.fn(),
@@ -20,10 +22,12 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/actions/settings", () => ({
   updateSettingsAction: vi.fn().mockResolvedValue({}),
+  setActiveResumeAction: (...args: unknown[]) => setActiveResumeMock(...args),
 }));
 
 afterEach(() => {
   cleanup();
+  setActiveResumeMock.mockClear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -34,7 +38,7 @@ const baseSettings = {
 };
 
 describe("SettingsManager resume upload and picker", () => {
-  it("picks an existing PDF from the Media library dropdown and clears it", () => {
+  it("picks an existing PDF from the Media library dropdown, publishes it, and clears it", async () => {
     const existingUrl =
       "https://res.cloudinary.com/demo/raw/upload/v1/portfolio-media/resume.pdf";
 
@@ -74,12 +78,19 @@ describe("SettingsManager resume upload and picker", () => {
     ).toBeDefined();
 
     fireEvent.click(
+      screen.getByRole("button", { name: /Publish PDF now/i }),
+    );
+    await waitFor(() => {
+      expect(setActiveResumeMock).toHaveBeenCalledWith(existingUrl, "");
+    });
+
+    fireEvent.click(
       screen.getByRole("button", { name: /Clear resume link/i }),
     );
     expect(urlInput.value).toBe("");
   });
 
-  it("uploads a new PDF directly from Settings and rejects non-PDF files", async () => {
+  it("uploads a new PDF directly from Settings, publishes it immediately, and rejects non-PDF files", async () => {
     const uploadedUrl =
       "https://res.cloudinary.com/demo/raw/upload/v2/portfolio-media/new-resume.pdf";
     const fetchMock = vi.fn().mockResolvedValue({
@@ -129,6 +140,7 @@ describe("SettingsManager resume upload and picker", () => {
 
     await waitFor(() => {
       expect(urlInput.value).toBe(uploadedUrl);
+      expect(setActiveResumeMock).toHaveBeenCalledWith(uploadedUrl, "");
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -137,7 +149,7 @@ describe("SettingsManager resume upload and picker", () => {
     expect(init.method).toBe("POST");
     expect(init.body).toBeInstanceOf(FormData);
     expect(
-      screen.getByText(/You have unsaved changes\. Click Save settings/i),
+      screen.getByText(/Resume PDF uploaded & published/i),
     ).toBeDefined();
   });
 });

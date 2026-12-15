@@ -4,9 +4,13 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, FileText, Save, Upload, X } from "lucide-react";
 import type { ResumeMediaOption } from "@/lib/actions/media";
-import { updateSettingsAction } from "@/lib/actions/settings";
+import {
+  setActiveResumeAction,
+  updateSettingsAction,
+} from "@/lib/actions/settings";
 import { getClientCsrfToken } from "@/lib/client-csrf";
 import {
+  isPdfFile,
   MAX_CLIENT_UPLOAD_BYTES,
   uploadMediaAsset,
 } from "@/lib/client-upload";
@@ -61,6 +65,7 @@ export function SettingsManager({
   const [pdfOptions, setPdfOptions] =
     React.useState<ResumeMediaOption[]>(initialPdfMedia);
   const [uploadingResume, setUploadingResume] = React.useState(false);
+  const [publishingResume, setPublishingResume] = React.useState(false);
   const resumeInputRef = React.useRef<HTMLInputElement>(null);
   const [focusInput, setFocusInput] = React.useState(
     initialSettings.aboutFocus.join("\n"),
@@ -78,6 +83,30 @@ export function SettingsManager({
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  const handlePublishResumeUrl = async (urlToPublish = form.resumeUrl) => {
+    setPublishingResume(true);
+    try {
+      await setActiveResumeAction(urlToPublish, getClientCsrfToken());
+      setForm((prev) => ({ ...prev, resumeUrl: urlToPublish }));
+      toast({
+        title: urlToPublish ? "Resume published" : "Resume link cleared",
+        description: urlToPublish
+          ? "Updated /resume and homepage immediately."
+          : "Removed active resume link from public routes.",
+        variant: "success",
+      });
+      router.refresh();
+    } catch (err) {
+      toast({
+        title: "Could not update resume link",
+        description: err instanceof Error ? err.message : "Invalid PDF URL.",
+        variant: "error",
+      });
+    } finally {
+      setPublishingResume(false);
+    }
+  };
+
   const handleResumeUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -85,10 +114,7 @@ export function SettingsManager({
     e.target.value = "";
     if (!file) return;
 
-    const isPdf =
-      file.type === "application/pdf" ||
-      file.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) {
+    if (!isPdfFile(file)) {
       toast({
         title: "Invalid file type",
         description: "Please select a .pdf file for your resume.",
@@ -112,6 +138,7 @@ export function SettingsManager({
         file,
         `Resume PDF (${file.name.slice(0, 180)})`,
       );
+      await setActiveResumeAction(uploaded.url, getClientCsrfToken());
       setPdfOptions((prev) => [
         {
           id: uploaded.id,
@@ -123,12 +150,13 @@ export function SettingsManager({
         },
         ...prev.filter((item) => item.url !== uploaded.url),
       ]);
-      update("resumeUrl", uploaded.url);
+      setForm((prev) => ({ ...prev, resumeUrl: uploaded.url }));
       toast({
-        title: "Resume PDF uploaded",
-        description: "Click Save settings to publish it to /resume.",
+        title: "Resume PDF uploaded & published",
+        description: "It is now live on /resume and the homepage.",
         variant: "success",
       });
+      router.refresh();
     } catch (err) {
       toast({
         title: "Upload failed",
@@ -455,6 +483,14 @@ export function SettingsManager({
                   <ExternalLink className="h-3.5 w-3.5" />
                   Preview linked PDF
                 </a>
+                <button
+                  type="button"
+                  disabled={publishingResume || !dbAvailable}
+                  onClick={() => handlePublishResumeUrl(form.resumeUrl)}
+                  className="inline-flex items-center gap-1 font-medium text-accent hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  {publishingResume ? "Publishing..." : "Publish PDF now"}
+                </button>
                 <button
                   type="button"
                   onClick={() => update("resumeUrl", "")}

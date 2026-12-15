@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "crypto";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { hasDatabaseUrl } from "@/lib/env";
@@ -69,6 +70,7 @@ export async function getVerifiedSession(): Promise<SessionTokenPayload | null> 
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
+  await io();
   const payload = verifySessionToken(token);
   if (!payload) return null;
 

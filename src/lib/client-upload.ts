@@ -15,12 +15,18 @@ export interface UploadedMediaAsset {
   createdAt: string;
 }
 
+export function isPdfFile(file: File): boolean {
+  return (
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
+  );
+}
+
 /**
  * Normalizes files missing a browser MIME type (common on mobile PDF pickers)
  * while letting server magic-byte inspection enforce file safety.
  */
 function normalizeUploadFile(file: File): File {
-  if (!file.type && file.name.toLowerCase().endsWith(".pdf")) {
+  if (!file.type && isPdfFile(file)) {
     return new File([file], file.name, { type: "application/pdf" });
   }
   return file;
