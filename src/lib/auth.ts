@@ -1,7 +1,9 @@
 import "server-only";
 import crypto from "crypto";
-import * as argon2 from "argon2";
 import { getAuthSecret } from "@/lib/env";
+import { hashPassword, verifyPassword } from "@/lib/password";
+
+export { hashPassword, verifyPassword };
 
 const TOKEN_EXPIRY_SECONDS = 60 * 60 * 24; // 24 hours
 
@@ -113,28 +115,4 @@ export function verifySessionToken(token: string): SessionTokenPayload | null {
   }
 }
 
-/**
- * Hashes passwords with Argon2id.
- */
-export async function hashPassword(password: string): Promise<string> {
-  return argon2.hash(password, {
-    type: argon2.argon2id,
-    memoryCost: 65536,
-    timeCost: 3,
-    parallelism: 1,
-  });
-}
 
-/**
- * Verifies a password against an Argon2 hash safely.
- */
-export async function verifyPassword(
-  hash: string,
-  password: string,
-): Promise<boolean> {
-  try {
-    return await argon2.verify(hash, password);
-  } catch {
-    return false;
-  }
-}

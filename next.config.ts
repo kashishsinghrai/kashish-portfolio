@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
+import { parseAllowedDevOrigins } from "./src/lib/dev-origins";
 
 const isDev = process.env.NODE_ENV === "development";
+const allowedDevOrigins = parseAllowedDevOrigins(
+  process.env.DEV_ALLOWED_ORIGINS,
+  process.env.NODE_ENV,
+);
 
 const cspHeader = [
   "default-src 'self'",
@@ -21,6 +26,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: false,
   serverExternalPackages: ["argon2"],
+  ...(allowedDevOrigins.length > 0 ? { allowedDevOrigins } : {}),
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

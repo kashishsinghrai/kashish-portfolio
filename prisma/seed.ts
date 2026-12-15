@@ -1,34 +1,22 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import * as argon2 from "argon2";
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../src/lib/password";
 import { buildDefaultSnapshot } from "../src/lib/seed-data";
 import { seedPortfolioContent } from "../src/lib/seed-content";
+import { parseSeedEnv } from "../src/lib/seed-env";
 
 async function main() {
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = parseSeedEnv(process.env);
   const prisma = new PrismaClient();
   try {
-    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    const adminPassword = process.env.ADMIN_PASSWORD;
-
-    if (!adminEmail || !adminPassword) {
-      throw new Error(
-        "ADMIN_EMAIL and ADMIN_PASSWORD environment variables are required to run seed.",
-      );
-    }
-
-    const passwordHash = await argon2.hash(adminPassword, {
-      type: argon2.argon2id,
-      memoryCost: 65536,
-      timeCost: 3,
-      parallelism: 1,
-    });
+    const passwordHash = await hashPassword(ADMIN_PASSWORD);
 
     await prisma.adminUser.upsert({
-      where: { email: adminEmail },
+      where: { email: ADMIN_EMAIL },
       update: { passwordHash, name: "Kashish Singh", role: "OWNER" },
       create: {
-        email: adminEmail,
+        email: ADMIN_EMAIL,
         passwordHash,
         name: "Kashish Singh",
         role: "OWNER",
@@ -50,6 +38,9 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("Seed failed:", err);
+  console.error(
+    "Seed failed:",
+    err instanceof Error ? err.message : String(err),
+  );
   process.exit(1);
 });

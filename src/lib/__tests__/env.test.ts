@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { getAuthSecret, getEnv, resetEnvCacheForTests } from "@/lib/env";
+import { parseSeedEnv } from "@/lib/seed-env";
+import { parseAllowedDevOrigins } from "@/lib/dev-origins";
 
 describe("env validation", () => {
   const originalEnv = { ...process.env };
@@ -29,10 +31,40 @@ describe("env validation", () => {
     expect(getAuthSecret()).toBe(valid);
   });
 
-  it("defaults optional values safely", () => {
+  it("does not validate seed-only ADMIN_PASSWORD or ADMIN_EMAIL at runtime (B1)", () => {
     process.env.AUTH_SECRET = "b".repeat(32);
+    process.env.ADMIN_PASSWORD = "7chars!";
+    process.env.ADMIN_EMAIL = "not-an-email";
+    process.env.CONTACT_TO_EMAIL = "";
     const parsed = getEnv();
     expect(parsed.STORAGE_PROVIDER).toBe("local");
     expect(parsed.CONTACT_TO_EMAIL).toBe("kashishsingh.tech@gmail.com");
+  });
+
+  it("enforces >= 14 character ADMIN_PASSWORD in seed env helper (B1)", () => {
+    expect(() =>
+      parseSeedEnv({
+        DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/db",
+        ADMIN_EMAIL: "kashishsingh.tech@gmail.com",
+        ADMIN_PASSWORD: "too-short-12",
+      }),
+    ).toThrow(/at least 14 characters/i);
+
+    const ok = parseSeedEnv({
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/db",
+      ADMIN_EMAIL: "KashishSingh.Tech@gmail.com",
+      ADMIN_PASSWORD: "ValidLongSeedPassword#2026",
+    });
+    expect(ok.ADMIN_EMAIL).toBe("kashishsingh.tech@gmail.com");
+  });
+
+  it("parses DEV_ALLOWED_ORIGINS only in development mode (B6)", () => {
+    expect(
+      parseAllowedDevOrigins("172.17.32.1, 192.168.1.50 , 172.17.32.1", "development"),
+    ).toEqual(["172.17.32.1", "192.168.1.50"]);
+    expect(
+      parseAllowedDevOrigins("172.17.32.1", "production"),
+    ).toEqual([]);
+    expect(parseAllowedDevOrigins("172.17.32.1", "test")).toEqual([]);
   });
 });
