@@ -56,7 +56,7 @@ export async function getAdminSetting() {
     aboutBio: row.aboutBio,
     aboutFocus: row.aboutFocus,
     avatarUrl: row.avatarUrl ?? "/me.jpg",
-    resumeUrl: row.resumeUrl ?? "/Kashish_Singh_Resume.pdf",
+    resumeUrl: row.resumeUrl ?? "",
     resumeFilename: row.resumeFilename,
     contactEmail: row.contactEmail,
     githubUrl: row.githubUrl,
@@ -86,13 +86,13 @@ export async function updateSettingsAction(
     update: {
       ...parsed,
       avatarUrl: parsed.avatarUrl || "/me.jpg",
-      resumeUrl: parsed.resumeUrl || "/Kashish_Singh_Resume.pdf",
+      resumeUrl: parsed.resumeUrl || "",
     },
     create: {
       id: "default",
       ...parsed,
       avatarUrl: parsed.avatarUrl || "/me.jpg",
-      resumeUrl: parsed.resumeUrl || "/Kashish_Singh_Resume.pdf",
+      resumeUrl: parsed.resumeUrl || "",
     },
   });
 

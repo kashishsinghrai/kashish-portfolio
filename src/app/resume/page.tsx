@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Download, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { Download, ExternalLink, FileText } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { TechPill } from "@/components/ui/TechPill";
 import Footer from "@/components/Footer/Footer";
@@ -8,6 +9,7 @@ import {
   getPublicProjects,
   getPublicSetting,
   getPublicSkillCategories,
+  isValidUploadedResumeUrl,
 } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -25,6 +27,7 @@ export default async function ResumePage() {
   ]);
 
   const filename = setting.resumeFilename || "Kashish_Singh_Resume.pdf";
+  const hasResume = isValidUploadedResumeUrl(setting.resumeUrl);
 
   return (
     <>
@@ -41,29 +44,52 @@ export default async function ResumePage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <Button asChild variant="secondary" size="md">
-              <a href="/api/resume" target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="h-4 w-4" />
-                <span>Open PDF</span>
-              </a>
-            </Button>
-            <Button asChild size="md">
-              <a href="/api/resume?download=1" download={filename}>
-                <Download className="h-4 w-4" />
-                <span>Download PDF</span>
-              </a>
-            </Button>
-          </div>
+          {hasResume && (
+            <div className="flex flex-wrap gap-3">
+              <Button asChild variant="secondary" size="md">
+                <a href="/api/resume" target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-4 w-4" />
+                  <span>Open PDF</span>
+                </a>
+              </Button>
+              <Button asChild size="md">
+                <a href="/api/resume?download=1" download={filename}>
+                  <Download className="h-4 w-4" />
+                  <span>Download PDF</span>
+                </a>
+              </Button>
+            </div>
+          )}
         </div>
 
-        <div className="surface-card overflow-hidden p-2">
-          <iframe
-            src="/api/resume"
-            title="Kashish Singh Resume PDF"
-            className="h-[68vh] w-full rounded-xl bg-elevated"
-          />
-        </div>
+        {hasResume ? (
+          <div className="surface-card overflow-hidden p-2">
+            <iframe
+              src="/api/resume"
+              title="Kashish Singh Resume PDF"
+              className="h-[68vh] w-full rounded-xl bg-elevated"
+            />
+          </div>
+        ) : (
+          <div className="surface-card flex flex-col items-start justify-between gap-5 p-8 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated text-primary">
+                <FileText className="h-5 w-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="text-lg font-bold">Resume coming soon</h2>
+                <p className="max-w-xl text-sm text-muted">
+                  A downloadable PDF resume has not been uploaded yet. You can
+                  review my education, training, and projects below or message
+                  me for a current copy.
+                </p>
+              </div>
+            </div>
+            <Button asChild variant="secondary" size="md" className="shrink-0">
+              <Link href="/contact">Request via contact</Link>
+            </Button>
+          </div>
+        )}
 
         <section className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="surface-card space-y-4 p-6">

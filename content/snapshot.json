@@ -14,7 +14,7 @@
       "Data structures and algorithms"
     ],
     "avatarUrl": "/me.jpg",
-    "resumeUrl": "/Kashish_Singh_Resume.pdf",
+    "resumeUrl": "",
     "resumeFilename": "Kashish_Singh_Resume.pdf",
     "contactEmail": "kashishsingh.tech@gmail.com",
     "githubUrl": "https://github.com/kashishsinghrai",
@@ -42,7 +42,7 @@
       "approach": "Separated public cached reads from authenticated admin mutations, implemented Argon2id + server-backed session cookies, and added a committed content snapshot fallback.",
       "architectureDiagram": "flowchart LR\n  Visitor[Visitor Browser] --> Public[Next.js Cached Routes]\n  Public --> Cache[(Next.js Cache)]\n  Cache -->|Revalidate| DB[(PostgreSQL)]\n  Cache -->|Fallback| Snap[content/snapshot.json]\n  Owner[Admin CMS] -->|Server Actions + Auth| DB\n  Owner -->|updateTag / revalidateTag| Cache",
       "challenges": "Balancing instant public page loads with immediate CMS updates while avoiding client bundle leakage of admin dependencies.",
-      "results": "TODO: owner to fill verified production metrics after deploy.",
+      "results": null,
       "techTags": [
         "Next.js",
         "TypeScript",
@@ -67,12 +67,12 @@
       "title": "Navojit Auth Universe",
       "slug": "navojit-auth-universe",
       "summary": "Authentication engine built with Flutter and Rust supporting JWT-based workflows.",
-      "longDescription": "Open-source authentication project combining Flutter and Rust with JWT authentication. TODO: owner to fill expanded case-study details in the admin panel.",
-      "role": "TODO: owner to fill",
-      "problem": "TODO: owner to fill",
-      "approach": "TODO: owner to fill",
+      "longDescription": "Open-source authentication project combining Flutter and Rust with JWT authentication workflows.",
+      "role": null,
+      "problem": null,
+      "approach": null,
       "architectureDiagram": null,
-      "challenges": "TODO: owner to fill",
+      "challenges": null,
       "results": null,
       "techTags": [
         "Flutter",
@@ -107,10 +107,10 @@
       "githubUrl": null,
       "docsUrl": null,
       "coverImage": null,
-      "featured": true,
+      "featured": false,
       "startDate": "2026",
       "endDate": null,
-      "status": "PUBLISHED",
+      "status": "DRAFT",
       "sortOrder": 2,
       "images": []
     },
@@ -137,7 +137,7 @@
       "featured": false,
       "startDate": "2026",
       "endDate": null,
-      "status": "PUBLISHED",
+      "status": "DRAFT",
       "sortOrder": 3,
       "images": []
     },
@@ -163,7 +163,7 @@
       "featured": false,
       "startDate": "2026",
       "endDate": null,
-      "status": "PUBLISHED",
+      "status": "DRAFT",
       "sortOrder": 4,
       "images": []
     }

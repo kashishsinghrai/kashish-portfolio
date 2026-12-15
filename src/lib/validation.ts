@@ -25,6 +25,13 @@ export const slugSchema = z
   .max(140, "Slug must be 140 characters or fewer.")
   .regex(/^[a-z0-9-]+$/, "Slug may only contain lowercase letters, numbers, and hyphens.");
 
+export const recordIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Record ID is required.")
+  .max(120, "Record ID is invalid.")
+  .regex(/^[a-zA-Z0-9_-]+$/, "Record ID contains unsupported characters.");
+
 export const contentStatusSchema = z.enum(["DRAFT", "PUBLISHED"]);
 
 export const skillLevelSchema = z.enum(["CORE", "COMFORTABLE", "LEARNING"]);

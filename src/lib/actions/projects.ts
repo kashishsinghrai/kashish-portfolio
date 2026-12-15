@@ -9,6 +9,7 @@ import { invalidatePortfolioTags, PORTFOLIO_TAGS } from "@/lib/cache-tags";
 import { getTrashCutoffDate } from "@/lib/trash";
 import {
   contentStatusSchema,
+  recordIdSchema,
   safeUrlSchema,
   slugSchema,
 } from "@/lib/validation";
@@ -152,7 +153,7 @@ export async function updateProject(
   csrfToken?: string,
 ) {
   const session = await requireAuth(csrfToken);
-  const projectId = z.string().uuid().parse(id);
+  const projectId = recordIdSchema.parse(id);
   const parsed = projectInputSchema.partial().parse(data);
 
   const existing = await prisma.project.findUnique({
@@ -254,7 +255,7 @@ export async function updateProject(
 
 export async function reorderProjects(orderedIds: string[], csrfToken?: string) {
   const session = await requireAuth(csrfToken);
-  const ids = z.array(z.string().uuid()).min(1).parse(orderedIds);
+  const ids = z.array(recordIdSchema).min(1).parse(orderedIds);
 
   await prisma.$transaction(
     ids.map((id, index) =>
@@ -279,7 +280,7 @@ export async function reorderProjects(orderedIds: string[], csrfToken?: string) 
 export async function softDeleteProject(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const project = await prisma.project.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: new Date() },
   });
 
@@ -301,7 +302,7 @@ export async function softDeleteProject(id: string, csrfToken?: string) {
 export async function restoreProject(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const project = await prisma.project.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: null },
   });
 

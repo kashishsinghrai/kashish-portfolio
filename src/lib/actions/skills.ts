@@ -8,6 +8,7 @@ import { invalidatePortfolioTags, PORTFOLIO_TAGS } from "@/lib/cache-tags";
 import { getTrashCutoffDate } from "@/lib/trash";
 import {
   contentStatusSchema,
+  recordIdSchema,
   skillLevelSchema,
   slugSchema,
 } from "@/lib/validation";
@@ -19,7 +20,7 @@ const categorySchema = z.object({
 });
 
 const skillSchema = z.object({
-  categoryId: z.string().uuid("Select a valid category."),
+  categoryId: recordIdSchema,
   name: z.string().trim().min(1, "Skill name is required.").max(60),
   level: skillLevelSchema.default("CORE"),
   icon: z.string().trim().max(40).optional().nullable(),
@@ -94,7 +95,7 @@ export async function updateSkillCategory(
   csrfToken?: string,
 ) {
   const session = await requireAuth(csrfToken);
-  const categoryId = z.string().uuid().parse(id);
+  const categoryId = recordIdSchema.parse(id);
   const parsed = categorySchema.partial().parse(data);
 
   const category = await prisma.skillCategory.update({
@@ -123,7 +124,7 @@ export async function reorderSkillCategories(
   csrfToken?: string,
 ) {
   const session = await requireAuth(csrfToken);
-  const ids = z.array(z.string().uuid()).min(1).parse(orderedIds);
+  const ids = z.array(recordIdSchema).min(1).parse(orderedIds);
 
   await prisma.$transaction(
     ids.map((id, index) =>
@@ -148,7 +149,7 @@ export async function reorderSkillCategories(
 export async function softDeleteSkillCategory(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const category = await prisma.skillCategory.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: new Date() },
   });
 
@@ -167,7 +168,7 @@ export async function softDeleteSkillCategory(id: string, csrfToken?: string) {
 export async function restoreSkillCategory(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const category = await prisma.skillCategory.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: null },
   });
 
@@ -224,7 +225,7 @@ export async function updateSkill(
   csrfToken?: string,
 ) {
   const session = await requireAuth(csrfToken);
-  const skillId = z.string().uuid().parse(id);
+  const skillId = recordIdSchema.parse(id);
   const parsed = skillSchema.partial().parse(data);
 
   const skill = await prisma.skill.update({
@@ -252,7 +253,7 @@ export async function updateSkill(
 
 export async function reorderSkills(orderedIds: string[], csrfToken?: string) {
   const session = await requireAuth(csrfToken);
-  const ids = z.array(z.string().uuid()).min(1).parse(orderedIds);
+  const ids = z.array(recordIdSchema).min(1).parse(orderedIds);
 
   await prisma.$transaction(
     ids.map((id, index) =>
@@ -277,7 +278,7 @@ export async function reorderSkills(orderedIds: string[], csrfToken?: string) {
 export async function softDeleteSkill(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const skill = await prisma.skill.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: new Date() },
   });
 
@@ -296,7 +297,7 @@ export async function softDeleteSkill(id: string, csrfToken?: string) {
 export async function restoreSkill(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const skill = await prisma.skill.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: null },
   });
 

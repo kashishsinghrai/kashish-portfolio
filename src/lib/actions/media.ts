@@ -7,6 +7,7 @@ import { recordAuditLog } from "@/lib/audit";
 import { deleteFileFromStorage } from "@/lib/storage";
 import { getTrashCutoffDate } from "@/lib/trash";
 import { getEnv } from "@/lib/env";
+import { recordIdSchema } from "@/lib/validation";
 
 async function findMediaUsages(url: string): Promise<string[]> {
   const usages: string[] = [];
@@ -77,7 +78,7 @@ export async function updateMediaAltAction(
   csrfToken?: string,
 ) {
   const session = await requireAuth(csrfToken);
-  const mediaId = z.string().uuid().parse(id);
+  const mediaId = recordIdSchema.parse(id);
   const cleanAlt = z
     .string()
     .trim()
@@ -103,7 +104,7 @@ export async function updateMediaAltAction(
 
 export async function softDeleteMedia(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
-  const mediaId = z.string().uuid().parse(id);
+  const mediaId = recordIdSchema.parse(id);
   const media = await prisma.media.findUnique({ where: { id: mediaId } });
   if (!media) {
     throw new Error("Media asset not found.");
@@ -135,7 +136,7 @@ export async function softDeleteMedia(id: string, csrfToken?: string) {
 export async function restoreMedia(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const media = await prisma.media.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: null },
   });
 
@@ -152,7 +153,7 @@ export async function restoreMedia(id: string, csrfToken?: string) {
 
 export async function purgeMediaForever(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
-  const mediaId = z.string().uuid().parse(id);
+  const mediaId = recordIdSchema.parse(id);
   const media = await prisma.media.findUnique({ where: { id: mediaId } });
   if (!media) {
     throw new Error("Media asset not found.");

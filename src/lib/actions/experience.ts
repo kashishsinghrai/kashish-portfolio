@@ -6,7 +6,7 @@ import { requireAuth } from "@/lib/session";
 import { recordAuditLog } from "@/lib/audit";
 import { invalidatePortfolioTags, PORTFOLIO_TAGS } from "@/lib/cache-tags";
 import { getTrashCutoffDate } from "@/lib/trash";
-import { contentStatusSchema, safeUrlSchema } from "@/lib/validation";
+import { contentStatusSchema, recordIdSchema, safeUrlSchema } from "@/lib/validation";
 
 const experienceSchema = z.object({
   title: z.string().trim().min(1, "Title is required.").max(140),
@@ -83,7 +83,7 @@ export async function updateExperience(
   csrfToken?: string,
 ) {
   const session = await requireAuth(csrfToken);
-  const experienceId = z.string().uuid().parse(id);
+  const experienceId = recordIdSchema.parse(id);
   const parsed = experienceSchema.partial().parse(data);
 
   const item = await prisma.experience.update({
@@ -130,7 +130,7 @@ export async function reorderExperiences(
   csrfToken?: string,
 ) {
   const session = await requireAuth(csrfToken);
-  const ids = z.array(z.string().uuid()).min(1).parse(orderedIds);
+  const ids = z.array(recordIdSchema).min(1).parse(orderedIds);
 
   await prisma.$transaction(
     ids.map((id, index) =>
@@ -155,7 +155,7 @@ export async function reorderExperiences(
 export async function softDeleteExperience(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const item = await prisma.experience.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: new Date() },
   });
 
@@ -174,7 +174,7 @@ export async function softDeleteExperience(id: string, csrfToken?: string) {
 export async function restoreExperience(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const item = await prisma.experience.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: null },
   });
 

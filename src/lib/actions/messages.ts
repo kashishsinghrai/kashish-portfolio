@@ -1,11 +1,11 @@
 "use server";
 
-import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/session";
 import { recordAuditLog } from "@/lib/audit";
 import { formatMessagesCsv } from "@/lib/csv";
 import { getTrashCutoffDate } from "@/lib/trash";
+import { recordIdSchema } from "@/lib/validation";
 
 export async function getAdminMessages() {
   await requireAuth();
@@ -32,7 +32,7 @@ export async function setMessageReadAction(
 ) {
   const session = await requireAuth(csrfToken);
   const msg = await prisma.message.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { read },
   });
 
@@ -54,7 +54,7 @@ export async function setMessageArchivedAction(
 ) {
   const session = await requireAuth(csrfToken);
   const msg = await prisma.message.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { archived, read: true },
   });
 
@@ -72,7 +72,7 @@ export async function setMessageArchivedAction(
 export async function softDeleteMessage(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const msg = await prisma.message.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: new Date() },
   });
 
@@ -90,7 +90,7 @@ export async function softDeleteMessage(id: string, csrfToken?: string) {
 export async function restoreMessage(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const msg = await prisma.message.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: null },
   });
 

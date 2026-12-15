@@ -9,6 +9,7 @@ import { getTrashCutoffDate } from "@/lib/trash";
 import { toSlug } from "@/lib/slugify";
 import {
   contentStatusSchema,
+  recordIdSchema,
   safeUrlSchema,
   slugSchema,
 } from "@/lib/validation";
@@ -126,7 +127,7 @@ export async function updatePost(
   csrfToken?: string,
 ) {
   const session = await requireAuth(csrfToken);
-  const postId = z.string().uuid().parse(id);
+  const postId = recordIdSchema.parse(id);
   const parsed = postInputSchema.partial().parse(data);
 
   const existing = await prisma.post.findUnique({
@@ -191,7 +192,7 @@ export async function updatePost(
 
 export async function reorderPosts(orderedIds: string[], csrfToken?: string) {
   const session = await requireAuth(csrfToken);
-  const ids = z.array(z.string().uuid()).min(1).parse(orderedIds);
+  const ids = z.array(recordIdSchema).min(1).parse(orderedIds);
 
   await prisma.$transaction(
     ids.map((id, index) =>
@@ -216,7 +217,7 @@ export async function reorderPosts(orderedIds: string[], csrfToken?: string) {
 export async function softDeletePost(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const post = await prisma.post.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: new Date() },
   });
 
@@ -238,7 +239,7 @@ export async function softDeletePost(id: string, csrfToken?: string) {
 export async function restorePost(id: string, csrfToken?: string) {
   const session = await requireAuth(csrfToken);
   const post = await prisma.post.update({
-    where: { id: z.string().uuid().parse(id) },
+    where: { id: recordIdSchema.parse(id) },
     data: { deletedAt: null },
   });
 

@@ -1,15 +1,23 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { getPublicSetting } from "@/lib/content";
+import { getPublicSetting, isValidUploadedResumeUrl } from "@/lib/content";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const download = url.searchParams.get("download") === "1";
   const setting = await getPublicSetting();
+
+  if (!isValidUploadedResumeUrl(setting.resumeUrl)) {
+    return Response.json(
+      { error: "Resume has not been uploaded yet." },
+      { status: 404, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   const filename = setting.resumeFilename || "Kashish_Singh_Resume.pdf";
   const disposition = `${download ? "attachment" : "inline"}; filename="${filename.replace(/["\r\n]/g, "")}"`;
 
-  if (setting.resumeUrl && /^https?:\/\//i.test(setting.resumeUrl)) {
+  if (/^https?:\/\//i.test(setting.resumeUrl)) {
     try {
       const upstream = await fetch(setting.resumeUrl);
       if (upstream.ok) {
@@ -23,18 +31,21 @@ export async function GET(req: Request) {
         });
       }
     } catch {
-      // Fall through to local resume PDF fallback
+      return Response.json(
+        { error: "Resume PDF could not be retrieved." },
+        { status: 404, headers: { "Cache-Control": "no-store" } },
+      );
     }
   }
 
-  if (setting.resumeUrl && setting.resumeUrl.startsWith("/uploads/")) {
+  if (setting.resumeUrl.startsWith("/uploads/")) {
     try {
       const uploadsDir = path.resolve(process.cwd(), "public", "uploads");
       const candidate = path.resolve(
         uploadsDir,
         path.basename(setting.resumeUrl),
       );
-      if (candidate.startsWith(uploadsDir)) {
+      if (candidate.startsWith(uploadsDir + path.sep)) {
         const uploadedPdf = readFileSync(candidate);
         return new Response(uploadedPdf, {
           headers: {
@@ -45,21 +56,15 @@ export async function GET(req: Request) {
         });
       }
     } catch {
-      // Fall through to bundled default PDF
+      return Response.json(
+        { error: "Uploaded resume PDF file is missing." },
+        { status: 404, headers: { "Cache-Control": "no-store" } },
+      );
     }
   }
 
-  const localPath = path.join(
-    process.cwd(),
-    "public",
-    "Kashish_Singh_Resume.pdf",
+  return Response.json(
+    { error: "Resume has not been uploaded yet." },
+    { status: 404, headers: { "Cache-Control": "no-store" } },
   );
-  const buffer = readFileSync(localPath);
-  return new Response(buffer, {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": disposition,
-      "Cache-Control": "public, max-age=3600",
-    },
-  });
 }

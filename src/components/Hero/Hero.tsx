@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Download, Mail } from "lucide-react";
+import { ArrowRight, Download, FileText, Mail } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "@/components/BrandIcons";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -12,6 +12,8 @@ interface HeroProps {
   githubUrl?: string;
   linkedinUrl?: string;
   contactEmail?: string;
+  resumeAvailable?: boolean;
+  resumeFilename?: string;
 }
 
 export default function Hero({
@@ -22,6 +24,8 @@ export default function Hero({
   githubUrl = "https://github.com/kashishsinghrai",
   linkedinUrl = "https://www.linkedin.com/in/kashishsinghrai",
   contactEmail = "kashishsingh.tech@gmail.com",
+  resumeAvailable = false,
+  resumeFilename = "Kashish_Singh_Resume.pdf",
 }: HeroProps) {
   return (
     <section className="hero-backdrop relative overflow-hidden border-b border-border">
@@ -53,15 +57,21 @@ export default function Hero({
               </Link>
             </Button>
 
-            <Button asChild variant="secondary" size="lg">
-              <a
-                href="/api/resume?download=1"
-                download="Kashish_Singh_Resume.pdf"
-              >
-                <Download className="h-4 w-4" />
-                <span>Download resume</span>
-              </a>
-            </Button>
+            {resumeAvailable ? (
+              <Button asChild variant="secondary" size="lg">
+                <a href="/api/resume?download=1" download={resumeFilename}>
+                  <Download className="h-4 w-4" />
+                  <span>Download resume</span>
+                </a>
+              </Button>
+            ) : (
+              <Button asChild variant="secondary" size="lg">
+                <Link href="/resume">
+                  <FileText className="h-4 w-4" />
+                  <span>Resume</span>
+                </Link>
+              </Button>
+            )}
 
             <div className="flex items-center gap-2 sm:ml-2">
               <a

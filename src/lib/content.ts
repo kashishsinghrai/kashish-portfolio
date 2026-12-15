@@ -4,6 +4,12 @@ import { prisma } from "@/lib/db";
 import { hasDatabaseUrl } from "@/lib/env";
 import { PORTFOLIO_TAGS } from "@/lib/cache-tags";
 import { readSnapshot } from "@/lib/snapshot";
+import {
+  hasPlaceholderTodo,
+  isValidUploadedResumeUrl,
+  sanitizeOptionalText,
+  sanitizeProjectForPublic,
+} from "@/lib/public-filters";
 import type {
   SnapshotAchievement,
   SnapshotExperience,
@@ -12,6 +18,8 @@ import type {
   SnapshotSetting,
   SnapshotSkillCategory,
 } from "@/lib/seed-data";
+
+export { isValidUploadedResumeUrl };
 
 async function withSnapshotFallback<T>(
   label: string,
@@ -37,14 +45,19 @@ export async function getPublicSetting(): Promise<SnapshotSetting> {
   cacheLife("hours");
   cacheTag(PORTFOLIO_TAGS.settings);
 
+  const normalize = (s: SnapshotSetting): SnapshotSetting => ({
+    ...s,
+    resumeUrl: isValidUploadedResumeUrl(s.resumeUrl) ? s.resumeUrl : "",
+  });
+
   return withSnapshotFallback(
     "setting",
     async () => {
       const row = await prisma.setting.findUnique({ where: { id: "default" } });
       if (!row || row.deletedAt || row.status !== "PUBLISHED") {
-        return readSnapshot().setting;
+        return normalize(readSnapshot().setting);
       }
-      return {
+      return normalize({
         siteTitle: row.siteTitle,
         siteDescription: row.siteDescription,
         heroChipText: row.heroChipText,
@@ -54,7 +67,7 @@ export async function getPublicSetting(): Promise<SnapshotSetting> {
         aboutBio: row.aboutBio,
         aboutFocus: row.aboutFocus,
         avatarUrl: row.avatarUrl ?? "/me.jpg",
-        resumeUrl: row.resumeUrl ?? "/Kashish_Singh_Resume.pdf",
+        resumeUrl: row.resumeUrl ?? "",
         resumeFilename: row.resumeFilename,
         contactEmail: row.contactEmail,
         githubUrl: row.githubUrl,
@@ -69,9 +82,9 @@ export async function getPublicSetting(): Promise<SnapshotSetting> {
         showResumeNav: row.showResumeNav,
         showContactNav: row.showContactNav,
         showBlogNav: row.showBlogNav,
-      };
+      });
     },
-    () => readSnapshot().setting,
+    () => normalize(readSnapshot().setting),
   );
 }
 
@@ -81,6 +94,12 @@ export async function getPublicProjects(
   "use cache";
   cacheLife("hours");
   cacheTag(PORTFOLIO_TAGS.projects);
+
+  const fromSnapshot = () =>
+    readSnapshot()
+      .projects.filter((p) => !featuredOnly || p.featured)
+      .map(sanitizeProjectForPublic)
+      .filter((p): p is SnapshotProject => p !== null);
 
   return withSnapshotFallback(
     "projects",
@@ -100,46 +119,44 @@ export async function getPublicProjects(
         },
       });
       if (rows.length === 0) {
-        const snap = readSnapshot().projects.filter(
-          (p) => p.status === "PUBLISHED" && (!featuredOnly || p.featured),
-        );
-        return snap;
+        return fromSnapshot();
       }
-      return rows.map((p) => ({
-        id: p.id,
-        title: p.title,
-        slug: p.slug,
-        summary: p.summary,
-        longDescription: p.longDescription,
-        role: p.role,
-        problem: p.problem,
-        approach: p.approach,
-        architectureDiagram: p.architectureDiagram,
-        challenges: p.challenges,
-        results: p.results,
-        techTags: p.techTags,
-        liveUrl: p.liveUrl,
-        githubUrl: p.githubUrl,
-        docsUrl: p.docsUrl,
-        coverImage: p.coverImage,
-        featured: p.featured,
-        startDate: p.startDate,
-        endDate: p.endDate,
-        status: p.status,
-        sortOrder: p.sortOrder,
-        images: p.images.map((img) => ({
-          id: img.id,
-          url: img.url,
-          alt: img.alt,
-          caption: img.caption,
-          sortOrder: img.sortOrder,
-        })),
-      }));
+      return rows
+        .map((p) =>
+          sanitizeProjectForPublic({
+            id: p.id,
+            title: p.title,
+            slug: p.slug,
+            summary: p.summary,
+            longDescription: p.longDescription,
+            role: p.role,
+            problem: p.problem,
+            approach: p.approach,
+            architectureDiagram: p.architectureDiagram,
+            challenges: p.challenges,
+            results: p.results,
+            techTags: p.techTags,
+            liveUrl: p.liveUrl,
+            githubUrl: p.githubUrl,
+            docsUrl: p.docsUrl,
+            coverImage: p.coverImage,
+            featured: p.featured,
+            startDate: p.startDate,
+            endDate: p.endDate,
+            status: p.status,
+            sortOrder: p.sortOrder,
+            images: p.images.map((img) => ({
+              id: img.id,
+              url: img.url,
+              alt: img.alt,
+              caption: img.caption,
+              sortOrder: img.sortOrder,
+            })),
+          }),
+        )
+        .filter((p): p is SnapshotProject => p !== null);
     },
-    () =>
-      readSnapshot().projects.filter(
-        (p) => p.status === "PUBLISHED" && (!featuredOnly || p.featured),
-      ),
+    fromSnapshot,
   );
 }
 
@@ -198,6 +215,14 @@ export async function getPublicExperiences(): Promise<SnapshotExperience[]> {
   cacheLife("hours");
   cacheTag(PORTFOLIO_TAGS.experiences);
 
+  const filterClean = (items: SnapshotExperience[]) =>
+    items.filter(
+      (e) =>
+        e.status === "PUBLISHED" &&
+        !hasPlaceholderTodo(e.title) &&
+        !hasPlaceholderTodo(e.description),
+    );
+
   return withSnapshotFallback(
     "experiences",
     async () => {
@@ -205,23 +230,24 @@ export async function getPublicExperiences(): Promise<SnapshotExperience[]> {
         where: { status: "PUBLISHED", deletedAt: null },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       });
-      if (rows.length === 0) return readSnapshot().experiences;
-      return rows.map((e) => ({
-        id: e.id,
-        title: e.title,
-        organization: e.organization,
-        type: e.type,
-        startDate: e.startDate,
-        endDate: e.endDate,
-        description: e.description,
-        certificateRef: e.certificateRef,
-        certificateUrl: e.certificateUrl,
-        status: e.status,
-        sortOrder: e.sortOrder,
-      }));
+      if (rows.length === 0) return filterClean(readSnapshot().experiences);
+      return filterClean(
+        rows.map((e) => ({
+          id: e.id,
+          title: e.title,
+          organization: e.organization,
+          type: e.type,
+          startDate: e.startDate,
+          endDate: e.endDate,
+          description: e.description,
+          certificateRef: e.certificateRef,
+          certificateUrl: e.certificateUrl,
+          status: e.status,
+          sortOrder: e.sortOrder,
+        })),
+      );
     },
-    () =>
-      readSnapshot().experiences.filter((e) => e.status === "PUBLISHED"),
+    () => filterClean(readSnapshot().experiences),
   );
 }
 
@@ -230,6 +256,14 @@ export async function getPublicAchievements(): Promise<SnapshotAchievement[]> {
   cacheLife("hours");
   cacheTag(PORTFOLIO_TAGS.achievements);
 
+  const filterClean = (items: SnapshotAchievement[]) =>
+    items.filter(
+      (a) =>
+        a.status === "PUBLISHED" &&
+        !hasPlaceholderTodo(a.title) &&
+        !hasPlaceholderTodo(a.description),
+    );
+
   return withSnapshotFallback(
     "achievements",
     async () => {
@@ -237,19 +271,20 @@ export async function getPublicAchievements(): Promise<SnapshotAchievement[]> {
         where: { status: "PUBLISHED", deletedAt: null },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       });
-      return rows.map((a) => ({
-        id: a.id,
-        title: a.title,
-        issuer: a.issuer,
-        year: a.year,
-        description: a.description,
-        url: a.url,
-        status: a.status,
-        sortOrder: a.sortOrder,
-      }));
+      return filterClean(
+        rows.map((a) => ({
+          id: a.id,
+          title: a.title,
+          issuer: a.issuer,
+          year: a.year,
+          description: a.description,
+          url: a.url,
+          status: a.status,
+          sortOrder: a.sortOrder,
+        })),
+      );
     },
-    () =>
-      readSnapshot().achievements.filter((a) => a.status === "PUBLISHED"),
+    () => filterClean(readSnapshot().achievements),
   );
 }
 
@@ -257,6 +292,14 @@ export async function getPublicPosts(): Promise<SnapshotPost[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(PORTFOLIO_TAGS.posts);
+
+  const filterClean = (items: SnapshotPost[]) =>
+    items.filter(
+      (p) =>
+        p.status === "PUBLISHED" &&
+        !hasPlaceholderTodo(p.title) &&
+        !hasPlaceholderTodo(p.content),
+    );
 
   return withSnapshotFallback(
     "posts",
@@ -266,23 +309,25 @@ export async function getPublicPosts(): Promise<SnapshotPost[]> {
         orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
         include: { tags: true },
       });
-      return rows.map((post) => ({
-        id: post.id,
-        title: post.title,
-        slug: post.slug,
-        summary: post.summary,
-        content: post.content,
-        coverImage: post.coverImage,
-        readTime: post.readTime,
-        seoTitle: post.seoTitle,
-        seoDescription: post.seoDescription,
-        publishedAt: (post.publishedAt ?? post.createdAt).toISOString(),
-        status: post.status,
-        sortOrder: post.sortOrder,
-        tags: post.tags.map((t) => t.name),
-      }));
+      return filterClean(
+        rows.map((post) => ({
+          id: post.id,
+          title: post.title,
+          slug: post.slug,
+          summary: sanitizeOptionalText(post.summary),
+          content: post.content,
+          coverImage: post.coverImage,
+          readTime: post.readTime,
+          seoTitle: post.seoTitle,
+          seoDescription: post.seoDescription,
+          publishedAt: (post.publishedAt ?? post.createdAt).toISOString(),
+          status: post.status,
+          sortOrder: post.sortOrder,
+          tags: post.tags.map((t) => t.name),
+        })),
+      );
     },
-    () => readSnapshot().posts.filter((p) => p.status === "PUBLISHED"),
+    () => filterClean(readSnapshot().posts),
   );
 }
 

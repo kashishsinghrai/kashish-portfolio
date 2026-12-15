@@ -213,7 +213,7 @@ export async function queryLiveSnapshot(
       aboutBio: setting.aboutBio,
       aboutFocus: setting.aboutFocus,
       avatarUrl: setting.avatarUrl ?? "/me.jpg",
-      resumeUrl: setting.resumeUrl ?? "/Kashish_Singh_Resume.pdf",
+      resumeUrl: setting.resumeUrl ?? "",
       resumeFilename: setting.resumeFilename,
       contactEmail: setting.contactEmail,
       githubUrl: setting.githubUrl,
