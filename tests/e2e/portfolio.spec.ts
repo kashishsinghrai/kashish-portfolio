@@ -352,10 +352,10 @@ test.describe("Portfolio critical user flows", () => {
       await form.locator("select").selectOption("PUBLISHED");
       await page.getByRole("button", { name: /Create project/i }).click();
 
-      await expect(page.getByText(title)).toBeVisible();
+      await expect(page.getByRole("table").getByText(title)).toBeVisible();
 
       await page.goto("/projects", { waitUntil: "domcontentloaded" });
-      await expect(page.getByText(title)).toBeVisible();
+      await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
       // Flow 5: Soft delete disappears from /projects
       await page.goto("/admin/projects");
