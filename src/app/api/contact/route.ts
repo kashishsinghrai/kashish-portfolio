@@ -1,6 +1,7 @@
-import { Resend } from "resend";
 import { prisma } from "@/lib/db";
-import { getEnv, hasDatabaseUrl } from "@/lib/env";
+import { hasDatabaseUrl } from "@/lib/env";
+import { getEnv } from "@/lib/env";
+import { sendTransactionalEmail } from "@/lib/mailer";
 import {
   checkRateLimit,
   extractClientIp,
@@ -71,30 +72,25 @@ export async function POST(req: Request) {
     const env = getEnv();
     let emailed = false;
     if (env.RESEND_API_KEY) {
-      try {
-        const resend = new Resend(env.RESEND_API_KEY);
-        await resend.emails.send({
-          from: env.RESEND_FROM_EMAIL,
-          to: env.CONTACT_TO_EMAIL,
-          replyTo: parsed.data.email,
-          subject: parsed.data.subject
-            ? `[Portfolio] ${parsed.data.subject}`
-            : `[Portfolio] Message from ${parsed.data.name}`,
-          text: [
-            `From: ${parsed.data.name} <${parsed.data.email}>`,
-            parsed.data.subject ? `Subject: ${parsed.data.subject}` : null,
-            "",
-            parsed.data.message,
-          ]
-            .filter((l) => l !== null)
-            .join("\n"),
-        });
+      const sent = await sendTransactionalEmail({
+        to: env.CONTACT_TO_EMAIL,
+        replyTo: parsed.data.email,
+        subject: parsed.data.subject
+          ? `[Portfolio] ${parsed.data.subject}`
+          : `[Portfolio] Message from ${parsed.data.name}`,
+        text: [
+          `From: ${parsed.data.name} <${parsed.data.email}>`,
+          parsed.data.subject ? `Subject: ${parsed.data.subject}` : null,
+          "",
+          parsed.data.message,
+        ]
+          .filter((l) => l !== null)
+          .join("\n"),
+      });
+      if (sent.ok) {
         emailed = true;
-      } catch (err) {
-        console.warn(
-          "[contact] Email notification failed:",
-          err instanceof Error ? err.message : "Resend error",
-        );
+      } else {
+        console.warn("[contact] Email notification failed:", sent.error);
       }
     }
 

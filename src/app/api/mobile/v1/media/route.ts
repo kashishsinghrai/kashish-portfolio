@@ -1,3 +1,4 @@
+import { getSiteUrl } from "@/lib/env";
 import {
   handleProtectedMobileRoute,
   mobileJsonResponse,
@@ -28,6 +29,13 @@ export async function POST(req: Request) {
     }
 
     const media = await uploadMediaAsset({ file, alt }, ctx.actor);
-    return mobileJsonResponse({ media }, { status: 201 });
+    const publicUrl = media.url.startsWith("/")
+      ? `${getSiteUrl()}${media.url}`
+      : media.url;
+
+    return mobileJsonResponse(
+      { media, url: media.url, publicUrl },
+      { status: 201 },
+    );
   });
 }

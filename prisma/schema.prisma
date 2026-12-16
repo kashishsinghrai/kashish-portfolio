@@ -34,6 +34,7 @@ model AdminUser {
   sessions            Session[]
   mobileDevices       MobileDevice[]
   mobileSessions      MobileSession[]
+  passwordResetOtps   PasswordResetOtp[]
   auditLogs           AuditLog[]
 }
 
@@ -87,6 +88,22 @@ model MobileSession {
   @@index([userId, revokedAt])
   @@index([deviceId, revokedAt])
   @@index([familyId])
+  @@index([expiresAt])
+}
+
+model PasswordResetOtp {
+  id          String    @id @default(uuid())
+  userId      String
+  user        AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  otpHash     String
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  ipHash      String?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, usedAt, expiresAt])
   @@index([expiresAt])
 }
 
