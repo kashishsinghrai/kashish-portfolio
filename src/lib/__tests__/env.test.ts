@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { getAuthSecret, getEnv, resetEnvCacheForTests } from "@/lib/env";
+import {
+  getAuthSecret,
+  getEnv,
+  isMobileApiEnabled,
+  resetEnvCacheForTests,
+} from "@/lib/env";
 import { parseSeedEnv } from "@/lib/seed-env";
 import { parseAllowedDevOrigins } from "@/lib/dev-origins";
 
@@ -72,5 +77,18 @@ describe("env validation", () => {
     expect(
       parseAllowedDevOrigins("172.17.32.1", "test", ["127.0.0.1"]),
     ).toEqual([]);
+  });
+
+  it("defaults MOBILE_API_ENABLED to false and parses explicit truthy values", () => {
+    delete process.env.MOBILE_API_ENABLED;
+    expect(isMobileApiEnabled()).toBe(false);
+
+    process.env.MOBILE_API_ENABLED = "false";
+    resetEnvCacheForTests();
+    expect(isMobileApiEnabled()).toBe(false);
+
+    process.env.MOBILE_API_ENABLED = "true";
+    resetEnvCacheForTests();
+    expect(isMobileApiEnabled()).toBe(true);
   });
 });

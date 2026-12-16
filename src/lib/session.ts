@@ -162,10 +162,21 @@ export async function revokeCurrentSession(): Promise<void> {
 
 export async function revokeAllSessionsForUser(userId: string): Promise<void> {
   if (hasDatabaseUrl()) {
-    await prisma.session.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    const now = new Date();
+    await Promise.all([
+      prisma.session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+      prisma.mobileSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+      prisma.mobileDevice.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+    ]);
   }
   await clearSessionCookie();
 }
