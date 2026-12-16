@@ -6,6 +6,7 @@ export interface SendEmailInput {
   to: string;
   subject: string;
   text: string;
+  from?: string;
   replyTo?: string;
 }
 
@@ -27,7 +28,7 @@ export async function sendTransactionalEmail(
   try {
     const resend = new Resend(env.RESEND_API_KEY);
     const result = await resend.emails.send({
-      from: env.RESEND_FROM_EMAIL,
+      from: input.from || env.MAIL_FROM || "onboarding@resend.dev",
       to: input.to,
       subject: input.subject,
       text: input.text,

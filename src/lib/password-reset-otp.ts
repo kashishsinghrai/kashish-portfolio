@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getAuthSecret, hasDatabaseUrl } from "@/lib/env";
+import { getAuthSecret, getEnv, hasDatabaseUrl } from "@/lib/env";
 import { isEmailDeliveryConfigured, sendTransactionalEmail } from "@/lib/mailer";
 import { hashPassword } from "@/lib/password";
 import { evaluatePasswordStrength } from "@/lib/password-strength";
@@ -32,6 +32,18 @@ export const resetPasswordOtpSchema = z.object({
 
 function hashLookupKey(value: string): string {
   return crypto.createHash("sha256").update(value.toLowerCase()).digest("hex").slice(0, 32);
+}
+
+async function resolveAdminUserForReset(submittedEmail: string) {
+  const normalized = submittedEmail.toLowerCase();
+  const direct = await prisma.adminUser.findUnique({ where: { email: normalized } });
+  if (direct) return direct;
+
+  const overrideEmail = getEnv().ADMIN_RESET_EMAIL?.toLowerCase();
+  if (overrideEmail && normalized === overrideEmail) {
+    return prisma.adminUser.findFirst({ orderBy: { createdAt: "asc" } });
+  }
+  return null;
 }
 
 export function generateOtpCode(): string {
@@ -100,7 +112,7 @@ export async function requestAdminPasswordResetOtp(
     );
   }
 
-  const user = await prisma.adminUser.findUnique({ where: { email } });
+  const user = await resolveAdminUserForReset(email);
   if (!user) {
     // Burn equivalent HMAC work so missing emails cannot be timed easily.
     hashResetOtp({
@@ -111,6 +123,7 @@ export async function requestAdminPasswordResetOtp(
     return { success: true, message: FORGOT_GENERIC_MESSAGE };
   }
 
+  const recipientEmail = getEnv().ADMIN_RESET_EMAIL || user.email;
   const now = new Date();
   const expiresAt = new Date(now.getTime() + RESET_OTP_TTL_MINUTES * 60 * 1000);
   const otpId = crypto.randomUUID();
@@ -139,7 +152,7 @@ export async function requestAdminPasswordResetOtp(
   });
 
   const sent = await sendTransactionalEmail({
-    to: user.email,
+    to: recipientEmail,
     subject: "Password reset code — Kashish Portfolio Admin",
     text: [
       `Your 6-digit password reset verification code is: ${otpCode}`,
@@ -165,7 +178,7 @@ export async function requestAdminPasswordResetOtp(
     action: "PASSWORD_RESET_OTP_REQUESTED",
     entityType: "PasswordResetOtp",
     entityId: otpId,
-    summary: `Sent 6-digit password reset code to ${user.email}`,
+    summary: `Sent 6-digit password reset code to ${recipientEmail}`,
     ipAddress: meta.ipHash,
     metadata: { source: meta.source },
   });
@@ -197,8 +210,14 @@ export async function verifyOtpAndResetAdminPassword(
     throw new ServiceError("Password reset is currently unavailable.", 503);
   }
 
+  const user = await resolveAdminUserForReset(email);
+  if (!user) {
+    throw new ServiceError(INVALID_RESET_MESSAGE, 400);
+  }
+
   const strength = evaluatePasswordStrength(parsed.newPassword, [
     email,
+    user.email,
     "kashish",
     "navojit",
   ]);
@@ -207,11 +226,6 @@ export async function verifyOtpAndResetAdminPassword(
       strength.reason ?? "New password does not meet strength requirements.",
       400,
     );
-  }
-
-  const user = await prisma.adminUser.findUnique({ where: { email } });
-  if (!user) {
-    throw new ServiceError(INVALID_RESET_MESSAGE, 400);
   }
 
   const now = new Date();

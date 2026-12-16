@@ -1,1 +1,5 @@
-export { POST } from "@/app/api/mobile/v1/media/route";
+import { handleMobileMediaUploadRequest } from "@/lib/mobile-media";
+
+export async function POST(req: Request) {
+  return handleMobileMediaUploadRequest(req, { defaultAltFromFilename: true });
+}

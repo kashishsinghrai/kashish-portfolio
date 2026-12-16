@@ -105,6 +105,7 @@ const mockPrisma = vi.hoisted(() => {
 
   const api = {
     adminUser: {
+      findFirst: vi.fn(async () => state.users[0] ?? null),
       findUnique: vi.fn(async ({ where }: { where: { id?: string; email?: string } }) => {
         return (
           state.users.find(
@@ -626,7 +627,7 @@ describe("Password reset email OTP & mobile media upload", () => {
     expect(limited.status).toBe(429);
   });
 
-  it("returns public uploaded image URL cleanly on POST /api/mobile/media/upload", async () => {
+  it("returns public uploaded image URL cleanly on POST /api/mobile/media/upload with or without explicit alt text", async () => {
     const pngBytes = Buffer.from([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
     ]);
@@ -637,7 +638,6 @@ describe("Password reset email OTP & mobile media upload", () => {
         type: "application/octet-stream",
       }),
     );
-    form.append("alt", "Project architecture screenshot");
 
     const res = await mobileMediaUpload(
       new Request("https://example.com/api/mobile/media/upload", {
@@ -650,7 +650,7 @@ describe("Password reset email OTP & mobile media upload", () => {
     const json = (await res.json()) as {
       url: string;
       publicUrl: string;
-      media: { url: string; mimeType: string };
+      media: { url: string; mimeType: string; alt: string };
     };
     expect(json.url).toBe(
       "https://res.cloudinary.com/demo/image/upload/v1/portfolio-media/shot.png",
@@ -658,5 +658,38 @@ describe("Password reset email OTP & mobile media upload", () => {
     expect(json.publicUrl).toBe(json.url);
     expect(json.media.url).toBe(json.url);
     expect(json.media.mimeType).toBe("image/png");
+    expect(json.media.alt).toBe("project screenshot");
+  });
+
+  it("delivers OTP to ADMIN_RESET_EMAIL when configured and resets the owner password", async () => {
+    process.env.ADMIN_RESET_EMAIL = "backup-inbox@example.com";
+    resetEnvCacheForTests();
+
+    const forgotRes = await mobileForgot(
+      new Request("https://example.com/api/mobile/auth/forgot-password", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "5.5.5.5" },
+        body: JSON.stringify({ email: "Backup-Inbox@example.com" }),
+      }),
+    );
+    expect(forgotRes.status).toBe(200);
+    expect(mailMock.sentEmails).toHaveLength(1);
+    expect(mailMock.sentEmails[0]!.to).toBe("backup-inbox@example.com");
+
+    const otp = extractOtp(mailMock.sentEmails[0]!.text);
+    const nextPassword = "Cedar!Lantern!72!Harbor!Mint";
+    const resetRes = await mobileReset(
+      new Request("https://example.com/api/mobile/auth/reset-password", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "5.5.5.5" },
+        body: JSON.stringify({
+          email: "backup-inbox@example.com",
+          otp,
+          newPassword: nextPassword,
+        }),
+      }),
+    );
+    expect(resetRes.status).toBe(200);
+    expect(await verifyPassword(state.users[0]!.passwordHash, nextPassword)).toBe(true);
   });
 });

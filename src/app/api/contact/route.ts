@@ -73,6 +73,10 @@ export async function POST(req: Request) {
     let emailed = false;
     if (env.RESEND_API_KEY) {
       const sent = await sendTransactionalEmail({
+        from:
+          env.MAIL_FROM !== "onboarding@resend.dev"
+            ? env.MAIL_FROM
+            : env.RESEND_FROM_EMAIL,
         to: env.CONTACT_TO_EMAIL,
         replyTo: parsed.data.email,
         subject: parsed.data.subject

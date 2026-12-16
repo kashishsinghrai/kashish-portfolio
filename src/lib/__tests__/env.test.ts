@@ -91,4 +91,20 @@ describe("env validation", () => {
     resetEnvCacheForTests();
     expect(isMobileApiEnabled()).toBe(true);
   });
+
+  it("defaults MAIL_FROM to onboarding@resend.dev and supports ADMIN_RESET_EMAIL", () => {
+    delete process.env.MAIL_FROM;
+    delete process.env.ADMIN_RESET_EMAIL;
+    resetEnvCacheForTests();
+    const defaults = getEnv();
+    expect(defaults.MAIL_FROM).toBe("onboarding@resend.dev");
+    expect(defaults.ADMIN_RESET_EMAIL).toBeUndefined();
+
+    process.env.MAIL_FROM = "Kashish Admin <noreply@navojit.in>";
+    process.env.ADMIN_RESET_EMAIL = "owner-backup@example.com";
+    resetEnvCacheForTests();
+    const configured = getEnv();
+    expect(configured.MAIL_FROM).toBe("Kashish Admin <noreply@navojit.in>");
+    expect(configured.ADMIN_RESET_EMAIL).toBe("owner-backup@example.com");
+  });
 });

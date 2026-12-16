@@ -24,6 +24,14 @@ const serverEnvSchema = z.object({
     z.string().url().optional().default("https://kashishsinghrai.vercel.app"),
   ),
   RESEND_API_KEY: z.string().optional().default(""),
+  MAIL_FROM: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().optional().default("onboarding@resend.dev"),
+  ),
+  ADMIN_RESET_EMAIL: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().email().optional(),
+  ),
   RESEND_FROM_EMAIL: z.preprocess(
     emptyToUndefined,
     z
