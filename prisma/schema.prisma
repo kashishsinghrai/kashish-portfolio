@@ -32,6 +32,8 @@ model AdminUser {
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
   sessions            Session[]
+  mobileDevices       MobileDevice[]
+  mobileSessions      MobileSession[]
   auditLogs           AuditLog[]
 }
 
@@ -48,6 +50,43 @@ model Session {
   createdAt  DateTime  @default(now())
 
   @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model MobileDevice {
+  id         String          @id @default(uuid())
+  userId     String
+  user       AdminUser       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  platform   String          @default("android")
+  lastIpHash String?
+  lastSeenAt DateTime        @default(now())
+  revokedAt  DateTime?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  sessions   MobileSession[]
+
+  @@index([userId, revokedAt])
+}
+
+model MobileSession {
+  id                  String       @id @default(uuid())
+  deviceId            String
+  device              MobileDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  userId              String
+  user                AdminUser    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId            String
+  accessTokenHash     String
+  refreshTokenHash    String       @unique
+  replacedBySessionId String?
+  expiresAt           DateTime
+  rotatedAt           DateTime?
+  revokedAt           DateTime?
+  createdAt           DateTime     @default(now())
+
+  @@index([userId, revokedAt])
+  @@index([deviceId, revokedAt])
+  @@index([familyId])
   @@index([expiresAt])
 }
 

@@ -5,6 +5,15 @@ import { parseAllowedDevOrigins } from "@/lib/dev-origins";
 const emptyToUndefined = (val: unknown) =>
   typeof val === "string" && val.trim() === "" ? undefined : val;
 
+const booleanFlagSchema = z
+  .string()
+  .optional()
+  .default("false")
+  .transform((val) => {
+    const normalized = val.trim().toLowerCase();
+    return normalized === "true" || normalized === "1";
+  });
+
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.string().optional().default(""),
@@ -44,6 +53,7 @@ const serverEnvSchema = z.object({
   CLOUDINARY_API_KEY: z.string().optional().default(""),
   CLOUDINARY_API_SECRET: z.string().optional().default(""),
   DEV_ALLOWED_ORIGINS: z.string().optional().default(""),
+  MOBILE_API_ENABLED: booleanFlagSchema,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -100,4 +110,8 @@ export function hasDatabaseUrl(): boolean {
 export function getAllowedDevOrigins(): string[] {
   const env = getEnv();
   return parseAllowedDevOrigins(env.DEV_ALLOWED_ORIGINS, env.NODE_ENV);
+}
+
+export function isMobileApiEnabled(): boolean {
+  return getEnv().MOBILE_API_ENABLED;
 }
