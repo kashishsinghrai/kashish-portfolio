@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { getPublicPosts, getPublicProjects } from "@/lib/content";
+import { getSiteUrl } from "@/lib/env";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://kashishsinghrai.vercel.app";
+  const baseUrl = getSiteUrl();
   const [projects, posts] = await Promise.all([
     getPublicProjects(false),
     getPublicPosts(),

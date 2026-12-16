@@ -19,6 +19,8 @@ import {
   getPublicSkillCategories,
   isValidUploadedResumeUrl,
 } from "@/lib/content";
+import { getSiteUrl } from "@/lib/env";
+import { buildHomeJsonLd } from "@/lib/seo";
 
 export default async function HomePage() {
   const [
@@ -39,9 +41,20 @@ export default async function HomePage() {
 
   const topFeatured = featuredProjects.slice(0, 3);
   const latestPosts = posts.slice(0, 3);
+  const homeJsonLd = buildHomeJsonLd({
+    siteUrl: getSiteUrl(),
+    setting,
+    skillCategories,
+  });
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(homeJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <Hero
         openToInternships={setting.showOpenToWork}
         chipText={setting.heroChipText}
