@@ -1,86 +1,115 @@
-"use client";
-
-import React from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { motion, Variants } from "framer-motion";
+import { ArrowRight, Download, FileText, Mail } from "lucide-react";
+import { GitHubIcon, LinkedInIcon } from "@/components/BrandIcons";
+import { RotatingRole } from "@/components/Hero/RotatingRole";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
 
-export default function Hero() {
-  const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.1,
-      }
-    }
-  };
+interface HeroProps {
+  openToInternships?: boolean;
+  chipText?: string;
+  heading?: string;
+  subheading?: string;
+  githubUrl?: string;
+  linkedinUrl?: string;
+  contactEmail?: string;
+  resumeAvailable?: boolean;
+  resumeFilename?: string;
+}
 
-  const itemVariants: Variants = {
-    hidden: { y: 20, opacity: 0 },
-    show: { 
-      y: 0, 
-      opacity: 1,
-      transition: { duration: 0.6, ease: "easeOut" }
-    }
-  };
-
+export default function Hero({
+  openToInternships = true,
+  chipText = "Open to internships | Ahmedabad, India",
+  heading = "Hi, I'm Kashish Singh.",
+  subheading = "I build full-stack web and mobile products with a focus on backend systems: authentication, databases and APIs.",
+  githubUrl = "https://github.com/kashishsinghrai",
+  linkedinUrl = "https://www.linkedin.com/in/kashishsinghrai",
+  contactEmail = "kashishsingh.tech@gmail.com",
+  resumeAvailable = false,
+  resumeFilename = "Kashish_Singh_Resume.pdf",
+}: HeroProps) {
   return (
-    <section className="w-full flex flex-col items-center text-center py-20 md:py-32">
-      <motion.div 
-        variants={containerVariants}
-        initial="hidden"
-        animate="show"
-        className="flex flex-col items-center w-full max-w-4xl"
-      >
-        {/* Avatar Image */}
-        <motion.div variants={itemVariants} className="mb-6">
-          <div className="w-28 h-28 md:w-36 md:h-36 rounded-full border-4 border-zinc-800 shadow-xl relative overflow-hidden mx-auto">
-            <Image 
-              src="/me.jpg" 
-              alt="Kashish Singh" 
-              fill 
-              sizes="(max-width: 768px) 112px, 144px"
-              className="object-cover"
-              priority
-            />
+    <section className="hero-backdrop relative overflow-hidden border-b border-border">
+      <div className="mx-auto max-w-280 px-4 py-16 sm:px-6 md:py-24">
+        <div className="max-w-3xl space-y-6">
+          {openToInternships && (
+            <Badge variant="accent" className="px-3.5 py-1.5 text-xs">
+              <span
+                className="h-2 w-2 rounded-full bg-accent"
+                aria-hidden="true"
+              />
+              <span>{chipText}</span>
+            </Badge>
+          )}
+
+          <h1 className="font-display font-bold tracking-tight text-foreground">
+            {heading}
+          </h1>
+
+          <RotatingRole />
+
+          <p className="prose-measure text-base leading-relaxed text-muted sm:text-lg">
+            {subheading}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Button asChild size="lg">
+              <Link href="/projects">
+                <span>View projects</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+
+            {resumeAvailable ? (
+              <Button asChild variant="secondary" size="lg">
+                <a href="/api/resume?download=1" download={resumeFilename}>
+                  <Download className="h-4 w-4" />
+                  <span>Download resume</span>
+                </a>
+              </Button>
+            ) : (
+              <Button asChild variant="secondary" size="lg">
+                <Link href="/resume">
+                  <FileText className="h-4 w-4" />
+                  <span>Resume</span>
+                </Link>
+              </Button>
+            )}
+
+            <div className="flex items-center gap-2 sm:ml-2">
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub profile"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-elevated hover:text-foreground"
+              >
+                <GitHubIcon className="h-5 w-5" />
+              </a>
+              <a
+                href={linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn profile"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-elevated hover:text-foreground"
+              >
+                <LinkedInIcon className="h-5 w-5" />
+              </a>
+              <a
+                href={`mailto:${contactEmail}`}
+                aria-label="Send email"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-elevated hover:text-foreground"
+              >
+                <Mail className="h-5 w-5" />
+              </a>
+            </div>
           </div>
-        </motion.div>
 
-        {/* Headlines */}
-        <motion.h1 
-          variants={itemVariants}
-          className="text-4xl md:text-6xl font-bold text-white tracking-tight leading-tight"
-        >
-          Kashish Singh
-        </motion.h1>
-        
-        <motion.p 
-          variants={itemVariants}
-          className="text-lg md:text-xl text-zinc-400 max-w-2xl mx-auto mt-4 font-medium leading-relaxed"
-        >
-          Architecting Navojit. Engineering Digital Ecosystems.
-        </motion.p>
-
-        {/* Call to Actions */}
-        <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center gap-4 mt-10 w-full sm:w-auto">
-          <Link 
-            href="/projects" 
-            className="w-full sm:w-auto bg-white text-black px-6 py-3 rounded-lg font-medium hover:bg-zinc-200 transition-colors shadow-sm"
-          >
-            Explore Projects
-          </Link>
-          
-          <Link 
-            href="https://github.com/kashishsinghrai" 
-            target="_blank"
-            className="w-full sm:w-auto border border-zinc-700 text-white px-6 py-3 rounded-lg hover:bg-zinc-800 transition-colors font-medium"
-          >
-            View GitHub
-          </Link>
-        </motion.div>
-      </motion.div>
+          <p className="font-mono text-xs text-muted">
+            B.Tech CSE &apos;28, Rai University
+          </p>
+        </div>
+      </div>
     </section>
   );
 }

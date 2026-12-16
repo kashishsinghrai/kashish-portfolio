@@ -1,66 +1,118 @@
-/**
- * Custom Auth Library — Zero external auth dependencies.
- * Uses Node.js built-in crypto for JWT signing and argon2 for password hashing.
- */
-
+import "server-only";
 import crypto from "crypto";
-import * as argon2 from "argon2";
+import { getAuthSecret } from "@/lib/env";
+import { hashPassword, verifyPassword } from "@/lib/password";
 
-const JWT_SECRET = process.env.NAVOJIT_SECRET || "fallback-dev-secret-change-in-prod";
+export { hashPassword, verifyPassword };
+
 const TOKEN_EXPIRY_SECONDS = 60 * 60 * 24; // 24 hours
 
-// ─── JWT ──────────────────────────────────────────────────────────────────────
-
-function base64url(input: string | Buffer): string {
-  const buf = typeof input === "string" ? Buffer.from(input) : input;
-  return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+export interface SessionTokenPayload {
+  sub: string;
+  email: string;
+  sid?: string;
+  role: string;
+  jti: string;
+  iat: number;
+  exp: number;
 }
 
-export function signJwt(payload: Record<string, unknown>): string {
-  const header = base64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-  const body = base64url(JSON.stringify({ ...payload, exp: Math.floor(Date.now() / 1000) + TOKEN_EXPIRY_SECONDS }));
-  const sig = crypto
-    .createHmac("sha256", JWT_SECRET)
-    .update(`${header}.${body}`)
-    .digest("base64")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=/g, "");
-  return `${header}.${body}.${sig}`;
+function base64urlEncode(input: string | Buffer): string {
+  const buf = typeof input === "string" ? Buffer.from(input, "utf-8") : input;
+  return buf.toString("base64url");
 }
 
-export function verifyJwt(token: string): Record<string, unknown> | null {
+function base64urlDecode(input: string): string {
+  return Buffer.from(input, "base64url").toString("utf-8");
+}
+
+function signData(data: string, secret: string): string {
+  return crypto.createHmac("sha256", secret).update(data).digest("base64url");
+}
+
+/**
+ * Signs an HMAC-SHA256 JWT using the validated server AUTH_SECRET.
+ */
+export function signSessionToken(input: {
+  sub: string;
+  email: string;
+  role?: string;
+  sid?: string;
+  expiresInSeconds?: number;
+}): string {
+  const secret = getAuthSecret();
+  const now = Math.floor(Date.now() / 1000);
+  const ttl = input.expiresInSeconds ?? TOKEN_EXPIRY_SECONDS;
+
+  const header = base64urlEncode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const payload: SessionTokenPayload = {
+    sub: input.sub,
+    email: input.email,
+    role: input.role ?? "OWNER",
+    ...(input.sid ? { sid: input.sid } : {}),
+    jti: crypto.randomUUID(),
+    iat: now,
+    exp: now + ttl,
+  };
+  const body = base64urlEncode(JSON.stringify(payload));
+  const signature = signData(`${header}.${body}`, secret);
+  return `${header}.${body}.${signature}`;
+}
+
+/**
+ * Verifies JWT structure, algorithm header, timing-safe HMAC signature, and expiry.
+ */
+export function verifySessionToken(token: string): SessionTokenPayload | null {
   try {
+    const secret = getAuthSecret();
     const parts = token.split(".");
     if (parts.length !== 3) return null;
 
-    const expectedSig = crypto
-      .createHmac("sha256", JWT_SECRET)
-      .update(`${parts[0]}.${parts[1]}`)
-      .digest("base64")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=/g, "");
+    const [encodedHeader, encodedPayload, encodedSignature] = parts;
+    if (!encodedHeader || !encodedPayload || !encodedSignature) return null;
 
-    if (expectedSig !== parts[2]) return null;
+    const header = JSON.parse(base64urlDecode(encodedHeader)) as {
+      alg?: unknown;
+      typ?: unknown;
+    };
+    if (header.alg !== "HS256" || header.typ !== "JWT") return null;
 
-    const payload = JSON.parse(Buffer.from(parts[1], "base64").toString("utf-8"));
+    const expectedSig = signData(`${encodedHeader}.${encodedPayload}`, secret);
+    const expectedBuf = Buffer.from(expectedSig, "utf-8");
+    const actualBuf = Buffer.from(encodedSignature, "utf-8");
+    if (
+      expectedBuf.length !== actualBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, actualBuf)
+    ) {
+      return null;
+    }
 
-    // Check expiry
-    if (payload.exp && Math.floor(Date.now() / 1000) > payload.exp) return null;
+    const payload = JSON.parse(
+      base64urlDecode(encodedPayload),
+    ) as Partial<SessionTokenPayload>;
 
-    return payload;
+    const now = Math.floor(Date.now() / 1000);
+    if (
+      typeof payload.sub !== "string" ||
+      typeof payload.email !== "string" ||
+      typeof payload.exp !== "number" ||
+      now >= payload.exp
+    ) {
+      return null;
+    }
+
+    return {
+      sub: payload.sub,
+      email: payload.email,
+      sid: typeof payload.sid === "string" ? payload.sid : undefined,
+      role: typeof payload.role === "string" ? payload.role : "OWNER",
+      jti: typeof payload.jti === "string" ? payload.jti : "",
+      iat: typeof payload.iat === "number" ? payload.iat : 0,
+      exp: payload.exp,
+    };
   } catch {
     return null;
   }
 }
 
-// ─── Password ─────────────────────────────────────────────────────────────────
 
-export async function hashPassword(password: string): Promise<string> {
-  return argon2.hash(password);
-}
-
-export async function verifyPassword(hash: string, password: string): Promise<boolean> {
-  return argon2.verify(hash, password);
-}

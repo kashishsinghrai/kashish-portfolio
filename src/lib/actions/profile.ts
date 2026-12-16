@@ -1,51 +1,43 @@
 "use server";
 
+import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { isAuthenticated } from "@/lib/session";
-import { revalidatePath } from "next/cache";
+import { requireAuth } from "@/lib/session";
+import { invalidatePortfolioTags, PORTFOLIO_TAGS } from "@/lib/cache-tags";
+import { GROUND_TRUTH_SETTING } from "@/lib/seed-data";
 
-async function requireAuth() {
-  const isAuth = await isAuthenticated();
-  if (!isAuth) throw new Error("Unauthorized access");
-}
+const settingSchema = z.object({
+  aboutBio: z.string().trim().min(1).max(10000),
+  avatarUrl: z.string().trim().max(500).optional(),
+  resumeUrl: z.string().trim().max(500).optional(),
+  githubUrl: z.string().trim().max(500).optional(),
+  linkedinUrl: z.string().trim().max(500).optional(),
+  contactEmail: z.string().trim().email().optional(),
+  heroHeading: z.string().trim().max(160).optional(),
+  heroSubheading: z.string().trim().max(500).optional(),
+  heroChipText: z.string().trim().max(120).optional(),
+  showOpenToWork: z.boolean().optional(),
+});
 
-export async function getProfile() {
-  // Since we only have one profile, we'll just grab the first one
-  const profile = await prisma.profile.findFirst();
-  return profile;
-}
-
-export async function upsertProfile(data: {
-  bio: string;
-  avatarUrl?: string;
-  resumeUrl?: string;
-  githubUrl?: string;
-  linkedinUrl?: string;
-  twitterUrl?: string;
-  currentFocus?: string;
-  education?: string;
-  techStack?: string;
-  hardwareSetup?: string;
-  lastUpdated?: string;
-}) {
+export async function getSettingForAdmin() {
   await requireAuth();
-  
-  const existing = await prisma.profile.findFirst();
-  
-  let profile;
-  if (existing) {
-    profile = await prisma.profile.update({
-      where: { id: existing.id },
-      data
-    });
-  } else {
-    profile = await prisma.profile.create({
-      data
-    });
-  }
-  
-  revalidatePath("/");
-  revalidatePath("/about");
-  revalidatePath("/admin");
-  return profile;
+  return prisma.setting.findUnique({ where: { id: "default" } });
+}
+
+export async function upsertSetting(data: z.input<typeof settingSchema>) {
+  await requireAuth();
+  const parsed = settingSchema.parse(data);
+
+  const setting = await prisma.setting.upsert({
+    where: { id: "default" },
+    update: parsed,
+    create: {
+      id: "default",
+      ...GROUND_TRUTH_SETTING,
+      ...parsed,
+    },
+  });
+
+  invalidatePortfolioTags([PORTFOLIO_TAGS.settings], ["/", "/about", "/resume", "/contact"]);
+  return setting;
 }

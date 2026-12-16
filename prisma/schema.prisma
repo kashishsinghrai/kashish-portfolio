@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,95 +8,309 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// -----------------------------------------------------------------------------
-// AdminUser Model: Stores credentials for the Founder dashboard.
-// Used by @navojit/auth to verify login sessions.
-// -----------------------------------------------------------------------------
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum SkillLevel {
+  CORE
+  COMFORTABLE
+  LEARNING
+}
+
 model AdminUser {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String
-  name         String?
-  role         String   @default("FOUNDER")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                  String     @id @default(uuid())
+  email               String     @unique
+  passwordHash        String
+  name                String?
+  role                String     @default("OWNER")
+  totpSecret          String?
+  totpEnabled         Boolean    @default(false)
+  failedLoginAttempts Int        @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  sessions            Session[]
+  auditLogs           AuditLog[]
 }
 
-// -----------------------------------------------------------------------------
-// Project Model: Dynamic projects for the Innovation Lab and portfolio.
-// -----------------------------------------------------------------------------
+model Session {
+  id         String    @id @default(uuid())
+  userId     String
+  user       AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  userAgent  String?
+  ipAddress  String?
+  expiresAt  DateTime
+  lastUsedAt DateTime  @default(now())
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
 model Project {
-  id          String   @id @default(uuid())
+  id                  String         @id @default(uuid())
+  title               String
+  slug                String         @unique
+  summary             String
+  longDescription     String         @db.Text
+  role                String?
+  problem             String?        @db.Text
+  approach            String?        @db.Text
+  architectureDiagram String?        @db.Text
+  challenges          String?        @db.Text
+  results             String?        @db.Text
+  techTags            String[]
+  liveUrl             String?
+  githubUrl           String?
+  docsUrl             String?
+  coverImage          String?
+  featured            Boolean        @default(false)
+  startDate           String?
+  endDate             String?
+  metrics             Json?
+  status              ContentStatus  @default(PUBLISHED)
+  sortOrder           Int            @default(0)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  deletedAt           DateTime?
+  images              ProjectImage[]
+
+  @@index([slug])
+  @@index([status, sortOrder])
+  @@index([featured, status, sortOrder])
+  @@index([deletedAt])
+}
+
+model ProjectImage {
+  id        String        @id @default(uuid())
+  projectId String
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String
+  caption   String?
+  status    ContentStatus @default(PUBLISHED)
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+
+  @@index([projectId, status, sortOrder])
+  @@index([deletedAt])
+}
+
+model SkillCategory {
+  id        String        @id @default(uuid())
+  name      String        @unique
+  slug      String        @unique
+  status    ContentStatus @default(PUBLISHED)
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+  skills    Skill[]
+
+  @@index([slug])
+  @@index([status, sortOrder])
+  @@index([deletedAt])
+}
+
+model Skill {
+  id         String        @id @default(uuid())
+  categoryId String
+  category   SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name       String
+  level      SkillLevel    @default(CORE)
+  icon       String?
+  status     ContentStatus @default(PUBLISHED)
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  deletedAt  DateTime?
+
+  @@unique([categoryId, name])
+  @@index([categoryId, status, sortOrder])
+  @@index([status, sortOrder])
+  @@index([deletedAt])
+}
+
+model Experience {
+  id             String        @id @default(uuid())
+  title          String
+  organization   String
+  type           String
+  startDate      String
+  endDate        String?
+  description    String        @db.Text
+  certificateRef String?
+  certificateUrl String?
+  status         ContentStatus @default(PUBLISHED)
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  @@index([status, sortOrder])
+  @@index([deletedAt])
+}
+
+model Achievement {
+  id          String        @id @default(uuid())
   title       String
-  description String
-  tags        String[] // Array of tech stack strings
-  demoUrl     String?
-  sourceUrl   String?
-  articleUrl  String?
-  imageUrl    String?
+  issuer      String
   year        String
-  featured    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  description String?       @db.Text
+  url         String?
+  status      ContentStatus @default(DRAFT)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
+
+  @@index([status, sortOrder])
+  @@index([deletedAt])
 }
 
-// -----------------------------------------------------------------------------
-// BlogPost Model: Dynamic content for the Knowledge Hub.
-// -----------------------------------------------------------------------------
-model BlogPost {
-  id        String   @id @default(uuid())
-  title     String
-  slug      String   @unique
-  content   String   @db.Text
-  published Boolean  @default(true)
-  readTime  Int      @default(5) // in minutes
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model Post {
+  id             String        @id @default(uuid())
+  title          String
+  slug           String        @unique
+  summary        String?       @db.Text
+  content        String        @db.Text
+  coverImage     String?
+  readTime       Int           @default(5)
+  seoTitle       String?
+  seoDescription String?
+  publishedAt    DateTime?
+  status         ContentStatus @default(DRAFT)
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+  tags           Tag[]
+
+  @@index([slug])
+  @@index([status, sortOrder])
+  @@index([deletedAt])
 }
 
-// -----------------------------------------------------------------------------
-// OpenSourcePackage Model: Specifically for navojit-auth ecosystem stats.
-// -----------------------------------------------------------------------------
-model OpenSourcePackage {
+model Tag {
+  id        String        @id @default(uuid())
+  name      String        @unique
+  slug      String        @unique
+  status    ContentStatus @default(PUBLISHED)
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+  posts     Post[]
+
+  @@index([slug])
+  @@index([status, sortOrder])
+  @@index([deletedAt])
+}
+
+model Message {
+  id        String        @id @default(uuid())
+  name      String
+  email     String
+  subject   String?
+  body      String        @db.Text
+  read      Boolean       @default(false)
+  archived  Boolean       @default(false)
+  ipHash    String?
+  status    ContentStatus @default(PUBLISHED)
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+
+  @@index([read, archived, createdAt])
+  @@index([status, sortOrder])
+  @@index([deletedAt])
+}
+
+model Media {
+  id         String        @id @default(uuid())
+  filename   String
+  url        String
+  mimeType   String
+  sizeBytes  Int
+  alt        String
+  provider   String        @default("local")
+  storageKey String?
+  status     ContentStatus @default(PUBLISHED)
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  deletedAt  DateTime?
+
+  @@index([status, sortOrder])
+  @@index([deletedAt])
+}
+
+model Setting {
+  id              String        @id @default("default")
+  siteTitle       String        @default("Kashish Singh | Full-Stack Developer")
+  siteDescription String        @default("B.Tech CSE student (2028) building web and mobile apps with Next.js, Node.js, Flutter and Python. Open to internships.")
+  heroChipText    String        @default("Open to internships | Ahmedabad, India")
+  showOpenToWork  Boolean       @default(true)
+  heroHeading     String        @default("Hi, I'm Kashish Singh.")
+  heroSubheading  String        @db.Text
+  aboutBio        String        @db.Text
+  aboutFocus      String[]
+  avatarUrl       String?
+  resumeUrl       String?
+  resumeFilename  String        @default("Kashish_Singh_Resume.pdf")
+  contactEmail    String        @default("kashishsingh.tech@gmail.com")
+  githubUrl       String        @default("https://github.com/kashishsinghrai")
+  linkedinUrl     String        @default("https://www.linkedin.com/in/kashishsinghrai")
+  siteUrl         String        @default("https://kashishsinghrai.vercel.app")
+  navojitTitle    String        @default("Navojit Technologies")
+  navojitText     String        @db.Text
+  footerText      String        @default("Kashish Singh — Backend-focused full-stack developer based in Ahmedabad, India.")
+  defaultTheme    String        @default("dark")
+  showProjectsNav Boolean       @default(true)
+  showAboutNav    Boolean       @default(true)
+  showResumeNav   Boolean       @default(true)
+  showContactNav  Boolean       @default(true)
+  showBlogNav     Boolean       @default(true)
+  status          ContentStatus @default(PUBLISHED)
+  sortOrder       Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  @@index([status, sortOrder])
+}
+
+model AuditLog {
+  id         String     @id @default(uuid())
+  actorId    String?
+  actor      AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime   @default(now())
+
+  @@index([entityType, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model RateLimit {
   id          String   @id @default(uuid())
-  name        String
-  description String
-  npmUrl      String?
-  githubUrl   String?
-  downloads   Int      @default(0)
-  stars       Int      @default(0)
-  featured    Boolean  @default(false)
+  key         String   @unique
+  count       Int      @default(1)
+  windowStart DateTime @default(now())
+  expiresAt   DateTime
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-}
 
-// -----------------------------------------------------------------------------
-// Profile Model: Global profile info for the About section.
-// -----------------------------------------------------------------------------
-model Profile {
-  id            String   @id @default(uuid())
-  bio           String   @db.Text
-  avatarUrl     String?
-  resumeUrl     String?
-  githubUrl     String?
-  linkedinUrl   String?
-  twitterUrl    String?
-  currentFocus  String?
-  education     String?
-  techStack     String?
-  hardwareSetup String?
-  lastUpdated   String?
-  updatedAt     DateTime @updatedAt
-}
-
-// -----------------------------------------------------------------------------
-// Note Model: For quick engineering notes or snippets.
-// -----------------------------------------------------------------------------
-model Note {
-  id        String   @id @default(uuid())
-  title     String
-  content   String   @db.Text
-  category  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  @@index([expiresAt])
 }
