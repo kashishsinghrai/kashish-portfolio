@@ -17,9 +17,11 @@ jobs:
           fetch-depth: 0
 
       - name: Scan git history for secrets
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: "false"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

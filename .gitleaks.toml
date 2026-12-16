@@ -1,0 +1,16 @@
+title = "Repository secret scan configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore test fixtures, CI placeholders, and retired sample keys"
+paths = [
+  '''^src/lib/__tests__/''',
+]
+regexes = [
+  '''0123456789abcdef0123456789abcdef''',
+  '''re_123456789_dummy_key''',
+  '''ci-(?:build|e2e)-(?:placeholder|session)-secret[^\s"']*''',
+  '''postgres_ci_password''',
+]
