@@ -27,7 +27,7 @@ function mockMatchMedia(reduced: boolean) {
   });
 }
 
-describe("Task Group 2 UI components", () => {
+describe("Portfolio UI section and role components", () => {
   it("renders RotatingRole with static screen-reader text and disables animation under reduced motion", () => {
     mockMatchMedia(true);
     render(<RotatingRole />);

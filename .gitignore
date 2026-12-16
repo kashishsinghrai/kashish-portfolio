@@ -46,13 +46,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# local notes & assistant instructions
-AGENTS.md
-[Cc][Ll][Aa][Uu][Dd][Ee].md
-.cursorrules
-/.cursor/
-docs/AGENT_LOG.md
-docs/AUDIT.md
-docs/DECISIONS.md
-docs/MOBILE_AUDIT.md

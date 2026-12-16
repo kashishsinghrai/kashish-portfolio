@@ -84,7 +84,7 @@ test.describe("Portfolio critical user flows", () => {
     expect(errors).toEqual([]);
 
     // Friendly 404 check (runs after zero-console-error check since Chromium logs 404 resource status)
-    const missingRes = await page.goto("/definitely-missing-route-m9", {
+    const missingRes = await page.goto("/definitely-missing-route-check", {
       waitUntil: "domcontentloaded",
     });
     expect(missingRes?.status()).toBe(404);
