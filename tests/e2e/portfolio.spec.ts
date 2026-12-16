@@ -1,6 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
 
-const HAS_LIVE_DB = process.env.PLAYWRIGHT_WITH_DB === "1";
+const HAS_LIVE_DB =
+  process.env.PLAYWRIGHT_WITH_DB === "1" ||
+  process.env.PLAYWRIGHT_WITH_DB === "true";
 
 test.describe("Portfolio critical user flows", () => {
   test("1. Public pages render cleanly across desktop and 390px mobile with zero console errors or placeholder text", async ({
@@ -253,16 +256,47 @@ test.describe("Portfolio critical user flows", () => {
     request,
   }) => {
     test.skip(!HAS_LIVE_DB, "Live DB required for persisted contact submission");
-    const realRes = await request.post("/api/contact", {
-      data: {
-        name: "Playwright Verifier",
-        email: "verifier@example.com",
-        subject: "Internship check",
-        message: "Testing end-to-end contact persistence cleanly.",
-        website: "",
-      },
-    });
-    expect(realRes.status()).toBe(201);
+    const uniqueEmail = `verifier-${Date.now()}@example.com`;
+    const prisma = process.env.DATABASE_URL ? new PrismaClient() : null;
+
+    try {
+      const realRes = await request.post("/api/contact", {
+        data: {
+          name: "Playwright Verifier",
+          email: uniqueEmail,
+          subject: "Internship check",
+          message: "Testing end-to-end contact persistence cleanly.",
+          website: "",
+        },
+      });
+      expect([200, 201]).toContain(realRes.status());
+
+      const body = (await realRes.json()) as {
+        success?: boolean;
+        message?: string;
+      };
+      expect(body.success).toBe(true);
+      expect(body.message).toMatch(/Message sent/i);
+
+      expect(prisma).not.toBeNull();
+      const persisted = await prisma!.message.findFirst({
+        where: { email: uniqueEmail },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(persisted).not.toBeNull();
+      expect(persisted?.name).toBe("Playwright Verifier");
+      expect(persisted?.subject).toBe("Internship check");
+      expect(persisted?.body).toBe(
+        "Testing end-to-end contact persistence cleanly.",
+      );
+    } finally {
+      if (prisma) {
+        await prisma.message
+          .deleteMany({ where: { email: uniqueEmail } })
+          .catch(() => {});
+        await prisma.$disconnect();
+      }
+    }
   });
 
   test("3a. Unauthenticated /admin and /api/admin routes fail closed cleanly", async ({
@@ -288,47 +322,61 @@ test.describe("Portfolio critical user flows", () => {
     const password = process.env.ADMIN_PASSWORD ?? "";
     const slug = `pw-smoke-${Date.now()}`;
     const title = `Playwright Smoke ${slug.slice(-6)}`;
+    const prisma = process.env.DATABASE_URL ? new PrismaClient() : null;
 
-    // Flow 3: Login
-    await page.goto("/admin/login");
-    await page.fill('input[name="email"]', email);
-    await page.fill('input[name="password"]', password);
-    await page.getByRole("button", { name: /Sign in to CMS/i }).click();
-    await page.waitForURL(/\/admin$/);
-    await expect(
-      page.getByRole("heading", { name: /Dashboard/i }),
-    ).toBeVisible();
+    try {
+      // Flow 3: Login
+      await page.goto("/admin/login");
+      await page.fill('input[name="email"]', email);
+      await page.fill('input[name="password"]', password);
+      await page.getByRole("button", { name: /Sign in to CMS/i }).click();
+      await page.waitForURL(/\/admin$/);
+      await expect(
+        page.getByRole("heading", { name: /Dashboard/i }),
+      ).toBeVisible();
 
-    // Flow 4: Create project
-    await page.goto("/admin/projects");
-    await page.getByRole("button", { name: /New Project/i }).click();
-    const form = page.locator("form");
-    await form.locator("input").nth(0).fill(title);
-    await form.locator("input").nth(1).fill(slug);
-    await form
-      .locator("input")
-      .nth(2)
-      .fill("End-to-end Playwright revalidation check.");
-    await form
-      .locator("textarea")
-      .first()
-      .fill("Automated smoke test project description.");
-    await form.locator("select").selectOption("PUBLISHED");
-    await page.getByRole("button", { name: /Create project/i }).click();
+      // Flow 4: Create project
+      await page.goto("/admin/projects");
+      await page.getByRole("button", { name: /New Project/i }).click();
+      const form = page.locator("form");
+      await form.locator("input").nth(0).fill(title);
+      await form.locator("input").nth(1).fill(slug);
+      await form
+        .locator("input")
+        .nth(2)
+        .fill("End-to-end Playwright revalidation check.");
+      await form
+        .locator("textarea")
+        .first()
+        .fill("Automated smoke test project description.");
+      await form.locator("select").selectOption("PUBLISHED");
+      await page.getByRole("button", { name: /Create project/i }).click();
 
-    await expect(page.getByText(title)).toBeVisible();
+      await expect(page.getByText(title)).toBeVisible();
 
-    await page.goto("/projects", { waitUntil: "domcontentloaded" });
-    await expect(page.getByText(title)).toBeVisible();
+      await page.goto("/projects", { waitUntil: "domcontentloaded" });
+      await expect(page.getByText(title)).toBeVisible();
 
-    // Flow 5: Soft delete disappears from /projects
-    await page.goto("/admin/projects");
-    await page
-      .getByRole("button", { name: new RegExp(`Delete ${title}`, "i") })
-      .click();
-    await page.getByRole("button", { name: /Move to trash/i }).click();
+      // Flow 5: Soft delete disappears from /projects
+      await page.goto("/admin/projects");
+      await page
+        .getByRole("button", { name: new RegExp(`Delete ${title}`, "i") })
+        .click();
+      await page.getByRole("button", { name: /Move to trash/i }).click();
 
-    await page.goto("/projects", { waitUntil: "domcontentloaded" });
-    await expect(page.getByText(title)).toHaveCount(0);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.getByText(/can be restored for 30 days/i)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: new RegExp(`Delete ${title}`, "i") }),
+      ).toHaveCount(0);
+
+      await page.goto("/projects", { waitUntil: "domcontentloaded" });
+      await expect(page.getByText(title)).toHaveCount(0);
+    } finally {
+      if (prisma) {
+        await prisma.project.deleteMany({ where: { slug } }).catch(() => {});
+        await prisma.$disconnect();
+      }
+    }
   });
 });

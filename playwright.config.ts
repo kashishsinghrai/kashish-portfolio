@@ -1,4 +1,7 @@
+import { loadEnvConfig } from "@next/env";
 import { defineConfig, devices } from "@playwright/test";
+
+loadEnvConfig(process.cwd());
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3107);
 const baseURL = `http://127.0.0.1:${port}`;
