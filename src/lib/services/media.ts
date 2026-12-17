@@ -107,6 +107,20 @@ export async function listPdfMediaForAdmin() {
   }));
 }
 
+function resolveUploadMimeType(declaredType: string, filename: string): string {
+  const cleanType = declaredType.trim().toLowerCase();
+  if (cleanType && cleanType !== "application/octet-stream") {
+    return cleanType;
+  }
+  const lower = filename.trim().toLowerCase();
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".avif")) return "image/avif";
+  if (lower.endsWith(".pdf")) return "application/pdf";
+  return cleanType;
+}
+
 export async function uploadMediaAsset(
   input: { file: File; alt: string },
   actor: ServiceActor,
@@ -121,9 +135,13 @@ export async function uploadMediaAsset(
 
   const arrayBuffer = await input.file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
+  const resolvedMimeType = resolveUploadMimeType(
+    input.file.type,
+    input.file.name,
+  );
 
   const check = validateUploadFile({
-    mimeType: input.file.type,
+    mimeType: resolvedMimeType,
     sizeBytes: input.file.size,
     buffer,
   });
@@ -133,7 +151,7 @@ export async function uploadMediaAsset(
 
   const stored = await uploadFileToStorage({
     filename: input.file.name,
-    mimeType: input.file.type,
+    mimeType: resolvedMimeType,
     buffer,
     extension: check.extension,
   });
@@ -142,7 +160,7 @@ export async function uploadMediaAsset(
     data: {
       filename: input.file.name.slice(0, 180),
       url: stored.url,
-      mimeType: input.file.type,
+      mimeType: resolvedMimeType,
       sizeBytes: input.file.size,
       alt,
       provider: stored.provider,
